@@ -20,7 +20,7 @@ const TREAT=[{id:'oxygen',label:'Supplemental oxygen',group:'Airway & breathing'
 const REFERENCES={glucose:['Glucose','mg/dL','70–100 fasting'],na:['Sodium','mmol/L','135–145'],k:['Potassium','mmol/L','3.5–5.0'],cl:['Chloride','mmol/L','98–107'],co2:['Total CO₂','mmol/L','22–29'],bun:['BUN','mg/dL','7–20'],cr:['Creatinine','mg/dL','0.6–1.3'],wbc:['WBC','×10³/µL','4.0–11.0'],hgb:['Hemoglobin','g/dL','12–17'],troponin:['hs-troponin','ng/mL','Assay dependent; illustrative'],bnp:['BNP','pg/mL','Often <100'],lactate:['Lactate','mmol/L','0.5–2.0'],ph:['pH','','7.35–7.45'],pco2:['pCO₂','mm Hg','35–45']};
 'use strict';
 const storage={getItem(k){try{return localStorage.getItem(k)}catch(e){return null}},setItem(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let mode='rush',g=null,modal=null,audioOn=false,audioCtx=null,beepAt=0,lastFrameTime=performance.now(),nextTaskId=1,lastVisualRefresh=0,monitorBeatCycles=0,monitorBreathCycles=0,lastHudRefresh=0;
+let mode='rush',g=null,modal=null,audioOn=false,audioCtx=null,beepAt=0,lastFrameTime=performance.now(),nextTaskId=1,lastVisualRefresh=0,monitorBeatCycles=0,monitorBreathCycles=0,lastHudRefresh=0,monitorClock=0,monitorBeats=[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -47,7 +47,7 @@ function startCase(){const previous=Number(storage.getItem('pulseLastCase')||'-1
  addDialogue('MARA','I can hear you. They said you would tell me what to do. I have never done this before.');
  addDialogue('SYSTEM','Audio link established. All bedside tasks require relay.');
  record('Remote link connected. One untrained operator is with the patient.');
- monitorBeatCycles=0;monitorBreathCycles=0;lastFrameTime=performance.now();render();toast('Connection open. Direct the operator.','good')
+ initMonitorTimeline();lastFrameTime=performance.now();render();toast('Connection open. Direct the operator.','good')
 }
 function home(){return `<header class="appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>THE OPERATOR · REMOTE CLINICAL SIM</small></div><span class="chip"><span class="lamp"></span> SIMULATION ONLINE</span></div></header>
 <main><div class="hero"><span class="eyebrow">◉ REMOTE CLINICAL WORKSTATION / UNKNOWN PATIENT</span><h1>You think.<br><span>They do.</span></h1><p>A patient is deteriorating in a locked clinical bay. You have the chart, tests and monitor. Mara has two hands, no medical training, and a headset connected to you. Give clear orders. Verify the work. Don't lose your human link.</p></div>
@@ -145,9 +145,16 @@ function tick(now){if(!g||g.paused||g.finished){lastFrameTime=now;return}
  const elapsed=clamp((now-lastFrameTime)/1000,0,.18);lastFrameTime=now;if(elapsed<=0)return;
  const speed=g.mode==='rush'?2.2:.85;
  const sec=elapsed*speed;
- // Integrated phase prevents heart-rate changes from relocating old beats.
- monitorBeatCycles+=sec*Math.max(26,g.vitals.hr)/60;
+ // Register R peaks at immutable timestamps so completed beats never change
+ // height or position when the patient's heart rate changes.
+ const bpm=Math.max(26,g.vitals.hr),before=monitorBeatCycles,delta=sec*bpm/60;
+ for(let n=Math.floor(before)+1;n<=Math.floor(before+delta);n++){
+  const at=monitorClock+(n-before)/delta*sec;
+  monitorBeats.push({at,rr:60/bpm,type:clinicalEcgType(getCase())});
+ }
+ monitorBeatCycles+=delta;monitorClock+=sec;
  monitorBreathCycles+=sec*Math.max(6,g.vitals.rr)/60;
+ while(monitorBeats.length>1&&monitorBeats[0].at<monitorClock-8)monitorBeats.shift();
  const changed=advance(sec);
  if(!g||g.finished)return;
  if(changed)render();
@@ -187,16 +194,52 @@ function mediaGraphic(c,kind,fallback){let ext=kind==='xray'?'jpg':'png';let suf
 function buildECGSVG(type,full){let leadGrid=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']];let w=1000,h=full?560:210;let cells='';if(full){leadGrid.forEach((row,r)=>row.forEach((lead,col)=>{let x=col*250+8,y=r*132+23;cells+=`<text x="${x+5}" y="${y+12}" font-family="monospace" font-size="16" fill="#202c31">${lead}</text><path d="${ecgTrace(type,lead,x+8,y+19,232,94,2.5,28)}" stroke="#192326" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`}));cells+=`<text x="16" y="430" font-size="16" font-family="monospace" fill="#202c31">II rhythm</text><path d="${ecgTrace(type,'II',13,428,973,94,10,29)}" stroke="#192326" stroke-width="2.2" fill="none" stroke-linejoin="round"/>`}else{cells=`<text x="15" y="25" font-family="monospace" font-size="17" fill="#202c31">II • illustrative rhythm strip</text><path d="${ecgTrace(type,'II',15,35,970,150,8,39)}" stroke="#192326" stroke-width="3" fill="none" stroke-linecap="round"/>`}return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schematic ${full?'12-lead':'3-lead'} ECG" viewBox="0 0 ${w} ${h}" style="width:100%;background:#fae9ea;border-radius:8px;border:1px solid #a99191"><defs><pattern id="sg" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#edc7ca" stroke-width=".6" fill="none"/></pattern><pattern id="lg" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="url(#sg)"/><path d="M50 0H0V50" stroke="#d6a0a9" stroke-width="1.1" fill="none"/></pattern></defs><rect width="100%" height="100%" fill="url(#lg)"/>${cells}<text x="13" y="${h-10}" font-size="13" fill="#554248" font-family="monospace">25 mm/s · 10 mm/mV · SYNTHETIC DEMO TRACING</text></svg>`}
 function buildXraySVG(type){let out='';if(type==='edema')out=`<g fill="#b6cbd4" opacity=".45"><ellipse cx="228" cy="255" rx="95" ry="108"/><ellipse cx="475" cy="255" rx="95" ry="108"/><path d="M280 270 Q352 170 424 278 L445 388 Q365 413 271 381Z" /></g>`;if(type==='pneumonia')out=`<g fill="#ced9df" opacity=".57"><path d="M403 316 Q451 277 524 302L531 420 Q477 434 392 404Z"/></g>`;if(type==='tension')out=`<g stroke="#c5d3d6" stroke-width="3" opacity=".77" fill="none"><path d="M128 165 Q190 150 255 176 Q257 292 279 423" stroke-dasharray="9 7"/><path d="M244 190Q225 265 249 345"/></g><g fill="#050b11" opacity=".67"><ellipse cx="202" cy="278" rx="105" ry="157"/></g><path d="M400 155 Q460 200 426 406" stroke="#b8c7ce" stroke-width="18" fill="none" opacity=".33"/>`;let lungs=type==='tension'?'<ellipse cx="210" cy="271" rx="131" ry="170" fill="#030910" opacity=".5"/>':'';return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schematic chest image" viewBox="0 0 700 510" style="width:100%;max-height:400px;background:#020711;border:1px solid #334b59;border-radius:10px"><defs><radialGradient id="bg"><stop offset="0" stop-color="#374957"/><stop offset="1" stop-color="#050c13"/></radialGradient><radialGradient id="lung"><stop offset="0" stop-color="#080f16"/><stop offset="1" stop-color="#1d2b38"/></radialGradient></defs><rect width="700" height="510" fill="url(#bg)"/><path d="M272 70 Q215 80 130 154 Q81 253 120 405 Q164 452 290 447 L322 355L315 120Z" fill="url(#lung)" stroke="#aab7bf" stroke-width="7" opacity=".75"/><path d="M425 70 Q490 88 575 160 Q630 252 585 407Q529 449 405 440L384 360L383 123Z" fill="url(#lung)" stroke="#aab7bf" stroke-width="7" opacity=".75"/><g stroke="#8b9cab" stroke-width="10" opacity=".24" fill="none">${Array.from({length:8},(_,i)=>`<path d="M 348 ${96+i*36} Q 240 ${67+i*35} 117 ${121+i*35} M 351 ${96+i*36} Q 479 ${67+i*35} 585 ${121+i*35}"/>`).join('')}</g><path d="M334 42 L341 417" stroke="#b5c1c9" stroke-width="21" opacity=".25"/><path d="M340 135 Q389 157 401 227 Q444 282 406 416 L317 415 Q287 376 286 314Q275 219 340 135" fill="#a2b0b9" opacity=".48"/>${lungs}${out}<text x="20" y="35" fill="#ccdbe3" font-size="15" font-family="monospace">R</text><text x="665" y="35" fill="#ccdbe3" font-size="15" font-family="monospace">L</text><text x="350" y="482" fill="#b6c5cf" font-size="13" text-anchor="middle" font-family="monospace">SYNTHETIC CHEST SCHEMATIC · NOT A REAL X-RAY</text></svg>`}
 function render(){const app=$('app');if(!app)return;const oldDesk=document.querySelector('.desk');const oldTop=oldDesk?oldDesk.getBoundingClientRect().top:null;const keepDesk=oldTop!==null&&oldTop<150&&window.scrollY>140&&g&&!g.finished;const focusDx=document.activeElement?.id==='dxinput';const start=focusDx?document.activeElement.selectionStart:0;const end=focusDx?document.activeElement.selectionEnd:0;app.innerHTML=!g?home():g.finished?debrief():mainCase();if(keepDesk){const newer=document.querySelector('.desk');if(newer){const delta=newer.getBoundingClientRect().top-oldTop;if(Math.abs(delta)>1)window.scrollBy(0,delta)}}if(g&&g.paused&&!g.finished){$('overlay-root').innerHTML=`<div class="overlay"><div class="modal" style="max-width:370px"><span class="eyebrow">CASE PAUSED</span><h2 style="margin:9px 0">The clock is stopped.</h2><p class="muted" style="font-size:13px">Resume when you're ready to continue.</p><button class="btn solid full" onclick="togglePause()">▶ Resume</button></div></div>`}else if(modal)renderModal();else $('overlay-root').innerHTML='';if(focusDx&&g&&!g.finished){const field=$('dxinput');if(field){field.focus();try{field.setSelectionRange(start,end)}catch(e){}}}lastFrameTime=performance.now()}
-// Stable, monotonically advancing cycles. The canvas never uses absolute wall-clock
-// time multiplied by a changing rate (which caused visible jumps in v2).
+// V4 monitor renderer: preserve sampled R peak amplitude and the timing of
+// completed beats. Earlier versions undersampled sub-pixel QRS tips, producing
+// a distracting apparent change in height while the strip scrolled.
 const positiveFrac=x=>x-Math.floor(x);
-function monitorSignal(kind,behind){const hr=Math.max(26,g.vitals.hr),rr=Math.max(6,g.vitals.rr),beat=hr/60,breath=rr/60;
- if(kind==='ecg')return waveform(positiveFrac(monitorBeatCycles-behind*beat),clinicalEcgType(getCase()),'II');
+function initMonitorTimeline(){
+ monitorClock=0;monitorBeatCycles=.35;monitorBreathCycles=0;monitorBeats=[];
+ const rr=60/Math.max(26,g.vitals.hr),type=clinicalEcgType(getCase());
+ for(let at=-.35*rr;at>=-8;at-=rr)monitorBeats.unshift({at,rr,type});
+}
+function eventECG(t,event){
+ const type=event.type,rr=event.rr;
+ // Fixed time-domain durations: a narrow QRS must not shrink in pixels when
+ // the heart rate accelerates. Intervals between complexes still reflect HR.
+ const broad=type==='hyperk',treated=type==='treatedk';
+ const rWidth=broad?.035:treated?.025:.020;
+ const qWidth=broad?.020:.014,sWidth=broad?.022:.015;
+ const pAt=-Math.min(.22,Math.max(.105,rr*.27));
+ const tAt=Math.min(.34,Math.max(.18,rr*.34));
+ const pAmp=broad?.025:treated?.10:.15;
+ let v=pAmp*gauss(t,pAt,.030)
+    -.19*gauss(t,-.037,qWidth)
+    +1.15*gauss(t,0,rWidth)
+    -.30*gauss(t,.039,sWidth)
+    +(broad?.94:treated?.48:.33)*gauss(t,tAt,broad?.052:.075);
+ if(type==='stemi'){
+  const up=1/(1+Math.exp(-(t-.064)/.010));
+  const down=1/(1+Math.exp((t-.16)/.013));
+  v+=.10*up*down;
+ }
+ return v;
+}
+function monitorECGAt(time){
+ let value=0;
+ for(const beat of monitorBeats){
+  const t=time-beat.at;
+  // Include pre-R P wave, QRS, and post-R T wave, including overlap.
+  if(t>-.56&&t<.68)value+=eventECG(t,beat);
+ }
+ return value;
+}
+function monitorSignal(kind,behind){
+ const hr=Math.max(26,g.vitals.hr),rr=Math.max(6,g.vitals.rr),beat=hr/60,breath=rr/60;
+ if(kind==='ecg')return monitorECGAt(monitorClock-behind);
  if(kind==='pleth'){
   const p=positiveFrac(monitorBeatCycles-(behind+.19)*beat-.25);
   const smooth=x=>{const q=clamp(x,0,1);return q*q*(3-2*q)};
-  // Pulse foot, steep upstroke, slower runoff, incisura and rebound.
-  // Every segment connects continuously at the beat boundary (no sawtooth jump).
   if(p<.19)return smooth(p/.19);
   if(p<.53)return 1-.55*smooth((p-.19)/.34);
   if(p<.60)return .45-.16*smooth((p-.53)/.07);
@@ -212,7 +255,7 @@ function monitorSignal(kind,behind){const hr=Math.max(26,g.vitals.hr),rr=Math.ma
   if(p<.82)return Math.max(0,1.03*(.82-p)/.11);
   return 0;
  }
- return 0
+ return 0;
 }
 const traceParams={
  ecg:{color:'#73e3c4',duration:4.5,baseline:.62,amplitude:.31,line:1.75},
@@ -220,17 +263,35 @@ const traceParams={
  capno:{color:'#efca83',duration:12,baseline:.82,amplitude:.65,line:1.75},
  resp:{color:'#b7a1f0',duration:12,baseline:.5,amplitude:.37,line:1.65}
 };
+function traceSamplePositions(kind,w,duration){
+ const n=Math.max(2,Math.ceil(w/(kind==='ecg'?.65:1.25)));
+ const x=[];for(let i=0;i<=n;i++)x.push(i*w/n);
+ if(kind==='ecg'){
+  // Capture R, Q and S extrema at their *exact* subpixel coordinates. A
+  // regular pixel grid can completely miss a narrow QRS as it moves.
+  const oldest=monitorClock-duration;
+  for(const beat of monitorBeats){
+   for(const shift of [-.037,0,.039]){
+    const px=(beat.at+shift-oldest)*w/duration;
+    if(px>=0&&px<=w)x.push(px);
+   }
+  }
+  x.sort((a,b)=>a-b);
+ }
+ return x;
+}
 function paintTrace(kind,canvas){const b=canvas.getBoundingClientRect();if(b.width<4||b.height<4)return;
- const dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1));const w=b.width,h=b.height;
+ const dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1)),w=b.width,h=b.height;
  const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const param=traceParams[kind];ctx.strokeStyle=g.stability<22&&kind==='ecg'?'#ff808d':param.color;ctx.lineWidth=param.line;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
- const n=Math.max(2,Math.ceil(w/1.25));for(let i=0;i<=n;i++){
-  const x=w*i/n;const behind=(1-i/n)*param.duration;
+ const positions=traceSamplePositions(kind,w,param.duration);
+ for(let i=0;i<positions.length;i++){
+  const x=positions[i],behind=(1-x/w)*param.duration;
   const amp=monitorSignal(kind,behind);
-  const y=Math.max(2,Math.min(h-2,h*(param.baseline-param.amplitude*amp)));
-  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)
+  const y=clamp(h*(param.baseline-param.amplitude*amp),2,h-2);
+  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
  }
  ctx.stroke();
 }

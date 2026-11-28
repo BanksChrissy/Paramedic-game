@@ -32,3 +32,10 @@ MONITOR REVISION — V3
 - All 6 vitals fit a responsive 3x2 layout; pressure values cannot overflow their tiles.
 - CO2 is a derived demo model, not measured data; NIBP has no fictitious continuous waveform.
 - Mobile navigation no longer uses animated auto-scrolling.
+
+V4 MONITOR HOTFIX
+- Replace phase-sampled, subpixel QRS with timestamped beat events.
+- The R/Q/S peaks are plotted at exact x-positions, preserving their height.
+- Old beats are immutable when rate changes; new beats use the new bpm.
+- Updated cache and asset URLs to v4 to bypass stale iPhone PWA files.
+- All waveforms are synthetic game visuals, not clinical signals.
