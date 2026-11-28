@@ -1,12 +1,12 @@
 {
   "name": "Pulse//Case — The Operator",
   "short_name": "Pulse//Case",
-  "description": "A blind-case, remote clinical decision game",
+  "description": "Remote clinical decision game with operator relay",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080f17",
-  "theme_color": "#080f17",
+  "background_color": "#0c1013",
+  "theme_color": "#0c1013",
   "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

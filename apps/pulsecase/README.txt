@@ -1,49 +1,47 @@
-PULSE//CASE — THE OPERATOR (v2)
+PULSE//CASE — THE OPERATOR / OPERATIONS WORKSTATION (V6)
 
-Web app: index.html (loads styles.css and app.js).
+Web app: index.html. No external JS framework or network service needed.
+Open under HTTPS for home-screen installation and service worker caching.
 
 PREMISE
-You are the remote clinician, viewing a live monitor and clinical workstation. Mara, who has no clinical training, is physically in a fictional locked bay with an unknown patient. Send instructions, clarify their questions, support their composure, and account for hands-on time as the patient evolves. The underlying pathology is hidden until the debrief.
+You are the remote clinician. Mara is physically with a fictional patient,
+without medical training. Pathology remains hidden until the clinical debrief.
+Commands must pass through the operator, and time, execution, and human errors
+change the course of a scenario.
 
-GAMEPLAY
-- A queued order is NOT an immediately completed action. It moves through the operator relay.
-- Certain tasks trigger a two-choice clarification gate; avoid errors and extra delays.
-- Operator composure changes task execution speed; reassurance uses time.
-- Exams return findings only after execution.
-- Orders use acquisition time, then asynchronous processing/turnaround.
-- Results appear in laboratory, ECG and imaging viewers.
-- 12-lead and three-lead ECGs, zoomable chest schematic, optional formal imaging read.
-- Intervention consequences remain simplified and case-specific.
-- Rush and Study speeds, blind case rotation, complete chart/debrief.
+V6 WORKSTATION OVERHAUL
+- Removed generic gradient/card landing page and replaced it with an intake terminal.
+- Persistent patient file header, clinical monitor, and separate radio relay.
+- Six workstation sections: Case, Exam, Tests, Results, Care, and Chart.
+- Dense searchable command registers with category filters, actual order states,
+  and received-finding lists rather than oversized card-based buttons.
+- Explicit order/result queue with processing times and separate laboratory,
+  ECG, and imaging viewers.
+- Mara's clarification dialog now presents 3 approaches with distinct outcomes:
+  verified, additional verification (safer but slower), and unverified.
+- Pending commands can be removed; active clarification can be canceled before
+  it is executed, at the cost of time.
+- Lab table flags now distinguish low/high and selected critical values.
+- Simplified chrome, documentary/typewritten chart appearance, no ornamental icons.
+- Mobile dock, return-to-radio alert, and floating telemetry when scrolled.
+
+EXISTING SYSTEMS PRESERVED
+- Six blind cases; physiological deterioration; treatment response.
+- Continuous synthetic ECG, plethysmography, capnography, respiratory movement,
+  and vital values. NIBP is intermittent; no fabricated continuous cuff trace.
+- Stable event-timed QRS rendering, preventing bouncing/undersampled peaks.
+- Human task queue, reassurance, and composure-linked task performance.
+- Fictional trap escalation and persistent non-graphic operator injury; terminal
+  failure events; clinical debrief showing cause and consequence.
+- Rush/Study speed options and phone-sized layouts.
 
 MEDIA
-assets/c1-12lead.png, c1-3lead.png and c1-xray.jpg etc. See assets/README.txt for case mappings. If an asset is absent, generated schematic content appears and is explicitly labeled illustrative. No authentic clinical images or sounds are bundled.
+The assets/README.txt file documents the optional media naming convention.
+All included graphics and audio are illustrative synthetic simulations, not
+real or validated diagnostic signals. You can provide appropriately licensed,
+privacy-safe clinical media to replace placeholders.
 
-CLINICAL SAFETY
-This is a fictional educational game, not a procedural trainer. Invasive procedures are intentionally abstracted using fictional assisted equipment. Do not use the simulated medication choices, ECG graphics, or treatment response as clinical guidance.
-
-DEPLOYMENT
-Host all files together at the same HTTPS location. The manifest and service worker make it home-screen installable after first load. Cache v2 uses network-first updates. Do not edit the existing patient photos into real identifying records without permissions and de-identification.
-
-MONITOR REVISION — V3
-- Four separately rendered synthetic channels: lead II ECG, pulse-ox pleth, capnogram and respiratory impedance.
-- Signal phases integrate from simulation time rather than jumping with HR/RR changes or DOM remounts.
-- Simulation updates each animation frame; visible numerical values update without destroying their DOM nodes.
-- All 6 vitals fit a responsive 3x2 layout; pressure values cannot overflow their tiles.
-- CO2 is a derived demo model, not measured data; NIBP has no fictitious continuous waveform.
-- Mobile navigation no longer uses animated auto-scrolling.
-
-V4 MONITOR HOTFIX
-- Replace phase-sampled, subpixel QRS with timestamped beat events.
-- The R/Q/S peaks are plotted at exact x-positions, preserving their height.
-- Old beats are immutable when rate changes; new beats use the new bpm.
-- Updated cache and asset URLs to v4 to bypass stale iPhone PWA files.
-- All waveforms are synthetic game visuals, not clinical signals.
-
-V5 — THE OBSERVER / FAIL STATES
-- Narrative, non-graphic physical consequences inflicted on Mara: mechanical warning, cut/bruised wrist, traumatic finger loss, fatal relay loss.
-- Dangerous choices, missed high-priority care and unverified instructions accumulate concealed pressure; appropriate decisions can reduce future pressure.
-- Injuries slow bedside task completion and impair fine-motor actions. No hazard meter or red WRONG ANSWER banner during play.
-- Acknowledgement scenes freeze the simulated clock and can be skipped with Return to relay.
-- Debrief records what triggered the consequences, including irreversible injuries.
-- These are invented narrative events, not real trap designs or medical procedure guidance.
+CAUTION
+This is a fictional decision game, not a validated physiology engine or
+procedure trainer. Invasive procedures rely on fictional automated equipment;
+no real-world procedural instructions or doses are provided. Not for patient care.
