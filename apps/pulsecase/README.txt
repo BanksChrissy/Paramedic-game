@@ -39,3 +39,11 @@ V4 MONITOR HOTFIX
 - Old beats are immutable when rate changes; new beats use the new bpm.
 - Updated cache and asset URLs to v4 to bypass stale iPhone PWA files.
 - All waveforms are synthetic game visuals, not clinical signals.
+
+V5 — THE OBSERVER / FAIL STATES
+- Narrative, non-graphic physical consequences inflicted on Mara: mechanical warning, cut/bruised wrist, traumatic finger loss, fatal relay loss.
+- Dangerous choices, missed high-priority care and unverified instructions accumulate concealed pressure; appropriate decisions can reduce future pressure.
+- Injuries slow bedside task completion and impair fine-motor actions. No hazard meter or red WRONG ANSWER banner during play.
+- Acknowledgement scenes freeze the simulated clock and can be skipped with Return to relay.
+- Debrief records what triggered the consequences, including irreversible injuries.
+- These are invented narrative events, not real trap designs or medical procedure guidance.
