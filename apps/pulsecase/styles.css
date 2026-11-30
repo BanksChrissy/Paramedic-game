@@ -679,3 +679,75 @@ body.case-active{background:radial-gradient(ellipse at 6% -9%,#193a47 0,transpar
 @media (min-width:1181px){
  .action-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+
+/* V9 iPad refinement */
+body{background:linear-gradient(165deg,#071018,#071018 40%,#07111a)}
+.boot-main{max-width:980px;padding:32px 20px 42px}
+.boot-grid{grid-template-columns:1fr .7fr;background:#141b1a}
+.boot-primary{padding:30px 32px 28px}
+.boot-primary h1{font-size:clamp(34px,4.8vw,56px);margin:18px 0 14px;letter-spacing:-.05em}
+.boot-statement{font-size:11px;line-height:1.45;color:#cdb889}
+.boot-copy{font-size:13px;line-height:1.6;max-width:470px;margin:18px 0 24px}
+.boot-caution p,.redacted-form div b{font-size:11px}
+.boot-enter{padding:14px 16px}
+.appbar .inner{max-width:none}
+.patient-head{min-height:84px}
+.patient-head h1{font-size:22px}
+.patient-head p{font-size:13px}
+.workgrid{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px;align-items:stretch}
+.monitor{grid-column:1 / -1;padding:12px 14px 12px}
+.left-rail{grid-column:1;grid-row:2;display:grid;align-content:start;min-width:0}
+.desk{grid-column:2;grid-row:2;min-width:0;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);min-height:0}
+.monitor-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.monitor-top-actions{display:flex;gap:8px;align-items:center}
+.monitor-toggle{border:1px solid #4a6d78;background:#142531;color:#d8e5ea;border-radius:10px;padding:9px 11px;font:800 11px ui-monospace,monospace;letter-spacing:.06em}
+.monitor-toggle.live{background:#193d39;color:#9ff0e1;border-color:#3f8d82}
+.monitor-rack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+.trace-card,.metric-card{background:#0c1922;border:1px solid #27404d;border-radius:12px;padding:10px;min-width:0;display:grid;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}
+.trace-card.is-off,.metric-card.is-off{opacity:.82}
+.trace-card-head,.metric-card-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;min-width:0}
+.trace-tag,.metric-card-head span{font:900 12px ui-monospace,monospace;color:#dfe9ed;letter-spacing:.03em}
+.trace-hint,.metric-card-head small{font-size:9px;color:#8fa8b1;letter-spacing:.08em;text-transform:uppercase}
+.trace-screen{height:68px;border:1px solid #223947;border-radius:8px;background:repeating-linear-gradient(0deg,transparent 0 15px,#21384446 16px),repeating-linear-gradient(90deg,transparent 0 15px,#21384446 16px),#051019;overflow:hidden}
+.trace-screen .signal-canvas{width:100%;height:100%;display:block}
+.trace-value,.metric-card-value{display:grid;gap:2px;align-content:end;min-width:0}
+.trace-value label{font-size:10px;color:#8fa7b2;letter-spacing:.05em}
+.trace-value b,.metric-card-value b{font-size:27px;line-height:1;color:#eff8fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trace-value small,.metric-card-value small{font-size:10px;color:#95aab3}
+.metric-card{align-content:space-between;grid-template-rows:auto 1fr}
+.metric-card-value{align-self:end}
+.monitor-disclaimer{margin-top:10px}
+.operator{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+.operator-history{min-height:0;max-height:none}
+.desk-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;padding:12px 14px 10px}
+.desk-name{font-size:24px;font-weight:760;letter-spacing:-.04em}
+.desk-time{font-size:18px;color:#e6c88f}
+.desk-statusbar{grid-template-columns:repeat(4,minmax(0,1fr));padding:0}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(74px,1fr));gap:6px;padding:7px 8px;background:#0d1b24;border-bottom:1px solid #28424f;overflow:visible}
+.tab{min-width:0;min-height:52px;display:grid;justify-items:center;align-content:center;gap:3px;padding:7px 6px;border:1px solid transparent;background:#122431;color:#a7bbc4;white-space:normal}
+.tab.active{background:#1c403d;color:#d8f8f1;border-color:#4b988d}
+.tab .symbol{display:block;font-size:14px;line-height:1;margin:0}
+.tab .nav-text{font-size:11px;line-height:1.1;text-align:center}
+.desk-body{padding:14px;overflow:auto;min-height:0}
+.room-grid{grid-template-columns:minmax(0,1.16fr) minmax(240px,.64fr);gap:14px}
+.case-record,.room-register,.relay-snapshot,.case-lower{background:#101b24}
+.quick-command{padding:13px 14px;min-height:58px}
+.quick-command span:nth-child(2){font-weight:650}
+.result-tabs{position:sticky;top:0;z-index:2;background:#101b24;padding-bottom:10px}
+@media (min-width:791px) and (max-width:1200px){
+ .dashboard{max-width:none;padding:10px 12px 14px}
+ .patient-head{padding:11px 13px}
+ .workgrid{grid-template-columns:320px minmax(0,1fr)}
+ .monitor-rack{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .room-grid{grid-template-columns:1fr}
+ .room-side{grid-template-columns:1fr 1fr}
+ .desk-statusbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:790px){
+ .workgrid{grid-template-columns:1fr;grid-template-rows:none}
+ .monitor,.left-rail,.desk{grid-column:auto;grid-row:auto}
+ .monitor-rack{grid-template-columns:1fr 1fr}
+ .trace-screen{height:56px}
+ .tabs{display:none}
+}

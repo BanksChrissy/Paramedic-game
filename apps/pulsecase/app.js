@@ -332,7 +332,7 @@ function record(message,type='info'){if(!g)return;g.events.unshift({time:g.time,
 function toast(message,type='info'){const root=$('toast-root');if(!root)return;const el=document.createElement('div');el.className='toast '+type;el.textContent=message;root.appendChild(el);setTimeout(()=>el.remove(),3200)}
 function chooseMode(v){mode=v;render()}
 function startCase(){careDraft=null;modal=null;const previous=Number(storage.getItem('pulseLastCase')||'-1');let pick=Math.floor(Math.random()*CASES.length);if(pick===previous)pick=(pick+1+Math.floor(Math.random()*(CASES.length-1)))%CASES.length;storage.setItem('pulseLastCase',pick);const c=CASES[pick];
- g={caseId:c.id,mode,time:0,stability:c.stability,vitals:{...c.vitals},tab:'room',resultsTab:'labs',careSection:'med',registerFilters:{},observations:[],events:[],ordered:{},reports:{},performed:[],actionCounts:{},lastActionAt:{},errors:[],score:0,seenEscalation:false,lastClinicalEvent:'',lastClinicalEventAt:-1000,workingDx:'',paused:false,finished:false,finishReason:'',operator:{name:'Mara',composure:72,lastSupport:-1000,misses:0,injury:'none'},trap:{pressure:0,stage:0,hold:false,notice:null,audit:[],incidents:[]},comms:[],queue:[],activeTask:null,completedTasks:[],caseID:'04',alarmState:false};
+ g={caseId:c.id,mode,time:0,stability:c.stability,vitals:{...c.vitals},tab:'room',resultsTab:'labs',careSection:'med',registerFilters:{},observations:[],events:[],ordered:{},reports:{},performed:[],actionCounts:{},lastActionAt:{},errors:[],score:0,seenEscalation:false,lastClinicalEvent:'',lastClinicalEventAt:-1000,workingDx:'',paused:false,finished:false,finishReason:'',operator:{name:'Mara',composure:72,lastSupport:-1000,misses:0,injury:'none'},trap:{pressure:0,stage:0,hold:false,notice:null,audit:[],incidents:[]},comms:[],queue:[],activeTask:null,completedTasks:[],caseID:'04',alarmState:false,monitorOn:false};
  addDialogue('MARA','I can hear you. They said you would tell me what to do. I have never done this before.');
  addDialogue('SYSTEM','Audio link established. All bedside tasks require relay.');
  record('Remote link connected. One untrained operator is with the patient.');
@@ -345,7 +345,7 @@ function home(){return `<div class="boot-frame">
 <div class="boot-grid"><section class="boot-primary">
 <div class="boot-stamp">INBOUND TRANSMISSION <span class="signal-bullet"></span></div>
 <h1>UNKNOWN<br>PATIENT.</h1>
-<div class="boot-statement">YOU HAVE THE RECORD.<br>THEY HAVE THE HANDS.</div>
+<div class="boot-statement">Remote bedside relay.<br>Unknown patient.</div>
 <p class="boot-copy">A patient is inside Bay 04. Mara is untrained and can only act on your instructions. Diagnose through the workstation, manage the radio, and decide what happens next.</p>
 <div class="boot-setting"><span>SIMULATION SPEED</span><div class="boot-toggle" aria-label="Simulation speed"><button class="${mode==='rush'?'current':''}" onclick="chooseMode('rush')">RUSH <small>2.2×</small></button><button class="${mode==='study'?'current':''}" onclick="chooseMode('study')">STUDY <small>0.85×</small></button></div></div>
 <button class="boot-enter" onclick="startCase()"><span>CONNECT TO BAY 04</span><span>ENTER &gt;</span></button>
@@ -354,7 +354,7 @@ function home(){return `<div class="boot-frame">
 <aside class="boot-aside"><div class="boot-aside-label">INCOMING FIELD REPORT</div>
 <div class="redacted-form"><div><span>CASE NUMBER</span><b>04 / PENDING</b></div><div><span>PATIENT</span><b class="redacted">WITHHELD UNTIL CONNECT</b></div><div><span>DIAGNOSIS</span><b class="redacted">UNAVAILABLE</b></div><div><span>RESPONSIBLE OPERATOR</span><b>MARA // NO MEDICAL TRAINING</b></div><div><span>MONITOR LINK</span><b>STANDBY</b></div></div>
 <div class="boot-caution"><span>NOTICE</span><p>Orders are transmitted through an inexperienced person. Clinical choices and unclear communication have consequences. This is a fictional game, not a procedural guide.</p></div>
-<div class="boot-index">P/C—04 / REMOTE ACCESS TERMINAL<br>NO RECOMMENDED ORDERS PROVIDED</div>
+<div class="boot-index">P/C—04 / CLINICAL WORKSTATION<br>NO DIAGNOSIS PROVIDED</div>
 </aside></div>
 </main></div>`}
 function statusText(){return g.stability>=78?'Stabilizing':g.stability>=54?'Unstable':g.stability>=29?'Declining':'Critical'}
@@ -371,13 +371,15 @@ function vitalData(){const v=g.vitals;return [
  {id:'etco2',label:'EtCO₂',value:String(demoEtCO2()),unit:'mmHg · sim',hint:'CAPNO',status:'',color:'gold'},
  {id:'temp',label:'TEMP',value:v.temp.toFixed(1),unit:'°C',hint:'CORE',status:'',color:'white'}
 ]}
-function vitalHTML(){return vitalData().map(v=>`<div class="vital ${v.status} vital-${v.id}" data-vital="${v.id}"><div class="vital-label">${v.label}</div><b id="vital-${v.id}" class="mono">${v.value}</b><div class="vital-unit">${v.unit}</div></div>`).join('')}
-function traceHTML(id,tag,hint){return `<div class="trace-row trace-${id}"><div class="trace-ident"><strong>${tag}</strong><small>${hint}</small></div><div class="trace-screen"><canvas class="signal-canvas" id="wave-${id}" role="img" aria-label="Synthetic ${hint} waveform. Not a real patient signal."></canvas></div><span class="trace-edge" aria-hidden="true"></span></div>`}
-function monitorHTML(){return `<section class="panel monitor" aria-label="Patient telemetry">
-<div class="module-head monitor-top"><div><div class="module-kicker">01 / TELEMETRY FEED</div><div class="module-heading">PATIENT MONITOR <span class="minor">/ SYNTHETIC</span></div></div><span class="module-on-air"><i class="signal-bullet"></i> LIVE</span></div>
-<div class="trace-deck" aria-label="Live simulated signals">${traceHTML('ecg','II','ECG')}${traceHTML('pleth','SpO₂','PLETH')}${traceHTML('capno','CO₂','CAPNO')}${traceHTML('resp','RESP','IMPEDANCE')}</div>
-<div class="vitals" id="vitals">${vitalHTML()}</div>
-<div class="monitor-disclaimer"><span class="sim-pill">SIM</span> FOUR GENERATED SIGNALS · NIBP INTERMITTENT</div></section>`}
+function vitalById(id){return vitalData().find(v=>v.id===id)}
+function vitalDisplay(id){const v=vitalById(id);if(!v)return {value:'--',unit:''};if(g?.monitorOn||id==='temp')return v;return {...v,value:'--',unit:id==='bp'?'mmHg':'pending'};}
+function telemetryTraceCard(kind,tag,hint,vitalId){const v=vitalDisplay(vitalId);return `<div class="trace-card ${g.monitorOn?'is-on':'is-off'} trace-card-${kind} ${v.status||''}" data-vital="${v.id}"><div class="trace-card-head"><span class="trace-tag">${tag}</span><span class="trace-hint">${hint}</span></div><div class="trace-screen"><canvas class="signal-canvas" id="wave-${kind}" role="img" aria-label="Synthetic ${hint} waveform. Not a real patient signal."></canvas></div><div class="trace-value ${v.status||''}"><label>${v.label}</label><b id="vital-${v.id}" class="mono">${v.value}</b><small id="unit-${v.id}">${v.unit}</small></div></div>`}
+function metricCard(vitalId){const v=vitalDisplay(vitalId);return `<div class="metric-card ${g.monitorOn?'is-on':'is-off'} ${v.status||''}" data-vital="${v.id}"><div class="metric-card-head"><span>${v.hint}</span><small>${v.label}</small></div><div class="metric-card-value"><b id="vital-${v.id}" class="mono">${v.value}</b><small id="unit-${v.id}">${v.unit}</small></div></div>`}
+function monitorHTML(){return `<section class="panel monitor ${g.monitorOn?'on':'off'}" aria-label="Patient telemetry">
+<div class="module-head monitor-top"><div><div class="module-kicker">01 / TELEMETRY FEED</div><div class="module-heading">PATIENT MONITOR <span class="minor">/ SIMULATED</span></div></div><div class="monitor-top-actions"><button class="monitor-toggle ${g.monitorOn?'live':''}" onclick="powerMonitor()">${g.monitorOn?'MONITOR ON':'TURN MONITOR ON'}</button></div></div>
+<div class="monitor-rack" aria-label="Simulated telemetry overview">${telemetryTraceCard('ecg','II','ECG','hr')}${telemetryTraceCard('pleth','SpO₂','PLETH','spo2')}${telemetryTraceCard('capno','CO₂','CAPNO','etco2')}${telemetryTraceCard('resp','RESP','IMPEDANCE','rr')}${metricCard('bp')}${metricCard('temp')}</div>
+<div class="monitor-disclaimer"><span class="sim-pill">${g.monitorOn?'SIM':'STANDBY'}</span>${g.monitorOn?' Signals active. NIBP intermittent.':' Telemetry idle until enabled.'}</div></section>`}
+
 function renderOperator(){const op=g.operator,active=g.activeTask;const comms=g.comms.slice(-3);const stressed=op.composure<32;const injury=op.injury!=='none';return `<section class="panel operator" id="operator-console" aria-label="Operator relay"><div class="module-head operator-top"><div><div class="module-kicker">02 / RADIO LINK · BAY 04</div><div class="module-heading">MARA <span class="minor">/ BEDSIDE OPERATOR</span></div></div><span class="module-on-air ${stressed||injury?'degraded':''}"><i class="signal-bullet"></i>${injury?'INJURED':stressed?'UNSTEADY':'CONNECTED'}</span></div>
 <div class="radio-line"><span class="radio-port">CH 01 / AUDIO</span><span class="radio-state">${esc(operatorCondition())}</span></div>
 <div class="operator-history" id="operator-history" aria-label="Recent radio traffic">${comms.map(x=>`<div class="transcript-line ${x.speaker==='MARA'?'from-mara':''}"><span class="transcript-id">${esc(x.speaker)}</span><span class="transcript-time">${niceTime(x.time)}</span><span class="transcript-message">${esc(x.message)}</span></div>`).join('')}</div>
@@ -396,9 +398,10 @@ function deskStatus(){return `<div class="desk-statusbar"><div class="desk-stat"
 function miniTelemetry(){const v=g.vitals;return `<div id="telemetry-mini" class="telemetry-mini" hidden aria-label="Floating patient vitals"><span>HR <strong class="mono" id="mini-hr">${Math.round(v.hr)}</strong></span><span>SpO₂ <strong class="mono" id="mini-spo2">${Math.round(v.spo2)}%</strong></span><span>BP <strong class="mono" id="mini-bp">${Math.round(v.sbp)}/${Math.round(v.dbp)}</strong></span><span>RR <strong class="mono" id="mini-rr">${Math.round(v.rr)}</strong></span><button class="mini-jump" type="button" onclick="jumpToMonitor()" aria-label="Return to patient monitor">↑</button></div><div id="operator-alert" class="operator-alert" hidden><button type="button" onclick="jumpToOperator()"><span class="lamp" style="background:var(--amber)"></span><b>Mara needs an answer</b><span>Open relay ↑</span></button></div>`}
 function jumpToOperator(){const op=document.querySelector('.operator');if(op)window.scrollTo({top:Math.max(0,window.scrollY+op.getBoundingClientRect().top-105),behavior:'auto'})}
 function jumpToMonitor(){const op=document.querySelector('.monitor');if(op)window.scrollTo({top:Math.max(0,window.scrollY+op.getBoundingClientRect().top-105),behavior:'auto'})}
-function updateFloatingHud(){if(!g||g.finished)return;const mini=$('telemetry-mini'),monitor=document.querySelector('.monitor');if(mini&&monitor){mini.hidden=monitor.getBoundingClientRect().bottom>100;const v=g.vitals;for(const [id,value] of [['hr',Math.round(v.hr)],['spo2',Math.round(v.spo2)+'%'],['bp',Math.round(v.sbp)+'/'+Math.round(v.dbp)],['rr',Math.round(v.rr)]]){const e=$('mini-'+id);if(e&&e.textContent!==String(value))e.textContent=String(value)}}
+function powerMonitor(force){if(!g||g.finished)return;const next=typeof force==='boolean'?force:!g.monitorOn;if(next===g.monitorOn)return;g.monitorOn=next;if(next){record('Telemetry feed enabled.');toast('Telemetry activated.','good');}else{record('Telemetry feed placed in standby.');toast('Telemetry paused.');}render()}
+function updateFloatingHud(){if(!g||g.finished)return;const mini=$('telemetry-mini'),monitor=document.querySelector('.monitor');if(mini&&monitor){mini.hidden=!g.monitorOn||monitor.getBoundingClientRect().bottom>100;const v=g.vitals;for(const [id,value] of [['hr',Math.round(v.hr)],['spo2',Math.round(v.spo2)+'%'],['bp',Math.round(v.sbp)+'/'+Math.round(v.dbp)],['rr',Math.round(v.rr)]]){const e=$('mini-'+id);if(e&&e.textContent!==String(value))e.textContent=String(value)}}
  const alert=$('operator-alert'),challenge=document.querySelector('.challenge');if(alert){const show=g.activeTask?.status==='clarify' && (!challenge||challenge.getBoundingClientRect().top>window.innerHeight-145||challenge.getBoundingClientRect().bottom<100);alert.hidden=!show}}
-function mainCase(){const c=getCase();return `${topbar()}${miniTelemetry()}<div class="dashboard"><div class="patient-head"><div class="patient-key"><span class="patient-case">FILE 04 / <span class="onair">ACTIVE</span></span><span class="patient-age">${esc(c.patient)}</span></div><div class="patient-primary"><div><h1>${esc(c.name)}</h1><p>${esc(c.chief)}</p></div><div class="case-clock-wrap"><span class="time-label">ELAPSED</span><div class="case-clock mono" id="clock">${niceTime(g.time)}</div></div></div><div class="patient-status"><span class="reserve-label" id="status-label" style="color:${statusColor()}">${statusText()}</span><span class="reserve-track"><span id="reserve-fill" class="reserve-fill" style="display:block;width:${g.stability}%;background:${statusColor()}"></span></span><span class="patient-last">UNVERIFIED DIAGNOSIS</span></div></div><div class="workgrid"><aside class="left-rail">${monitorHTML()}${renderOperator()}</aside><section class="panel desk"><div class="desk-top"><div class="module-kicker">03 / CLINICAL WORKSTATION · SESSION LIVE</div><div class="desk-name">${({room:'CASE RECORD',exam:'PHYSICAL EXAM',orders:'DIAGNOSTIC ORDERS',results:'RESULTS INBOX',care:'CARE / ORDERS',chart:'ENCOUNTER RECORD'})[g.tab]}</div><span class="desk-time mono" id="desk-clock">${niceTime(g.time)}</span></div>${deskStatus()}<nav class="tabs" aria-label="Workstation sections">${navButtons()}</nav><div class="desk-body" id="desk-body">${tabContent()}</div></section></div></div><nav class="dock" aria-label="Quick navigation">${navButtons()}</nav>`}
+function mainCase(){const c=getCase();return `${topbar()}${miniTelemetry()}<div class="dashboard"><div class="patient-head"><div class="patient-key"><span class="patient-case">FILE 04 / <span class="onair">ACTIVE</span></span><span class="patient-age">${esc(c.patient)}</span></div><div class="patient-primary"><div><h1>${esc(c.name)}</h1><p>${esc(c.chief)}</p></div><div class="case-clock-wrap"><span class="time-label">ELAPSED</span><div class="case-clock mono" id="clock">${niceTime(g.time)}</div></div></div><div class="patient-status"><span class="reserve-label" id="status-label" style="color:${statusColor()}">${statusText()}</span><span class="reserve-track"><span id="reserve-fill" class="reserve-fill" style="display:block;width:${g.stability}%;background:${statusColor()}"></span></span><span class="patient-last">UNVERIFIED DIAGNOSIS</span></div></div><div class="workgrid">${monitorHTML()}<aside class="left-rail">${renderOperator()}</aside><section class="panel desk"><div class="desk-top"><div class="module-kicker">03 / CLINICAL WORKSTATION · SESSION LIVE</div><div class="desk-name">${({room:'CASE RECORD',exam:'PHYSICAL EXAM',orders:'DIAGNOSTIC ORDERS',results:'RESULTS INBOX',care:'CARE / ORDERS',chart:'ENCOUNTER RECORD'})[g.tab]}</div><span class="desk-time mono" id="desk-clock">${niceTime(g.time)}</span></div>${deskStatus()}<nav class="tabs" aria-label="Workstation sections">${navButtons()}</nav><div class="desk-body" id="desk-body">${tabContent()}</div></section></div></div><nav class="dock" aria-label="Quick navigation">${navButtons()}</nav>`}
 function eventList(n){return g.events.slice(0,n).map(x=>`<div class="activity"><span class="stamp mono">${niceTime(x.time)}</span><span class="body">${esc(x.message)}</span></div>`).join('')||'<p class="tiny">No events yet.</p>'}
 function switchTab(id){if(!g||g.finished)return;g.tab=id;render();if(window.matchMedia('(max-width:790px)').matches){const pane=document.querySelector('.desk');if(pane){const top=Math.max(0,window.scrollY+pane.getBoundingClientRect().top-105);window.scrollTo({top,behavior:'auto'})}}}
 function tabContent(){switch(g.tab){case 'room':return room();case 'exam':return exam();case 'orders':return orders();case 'results':return results();case 'care':return care();case 'chart':return chart();default:return room()}}
@@ -544,6 +547,7 @@ function applyAction(task){
  }
  const count=g.actionCounts[t.id]||0;if(count>0&&!t.repeat)return;
  g.actionCounts[t.id]=count+1;g.lastActionAt[t.id]=g.time;
+ if(t.id==='telemetry')g.monitorOn=true;
  if(!g.performed.includes(t.id))g.performed.push(t.id);
  const {effect,harm}=actionOutcome(t,c);
  if(!effect){record(t.label+' → No significant immediate change.');addDialogue('MARA','That is done. I do not see an immediate change.');g.score-=2;return}
@@ -717,7 +721,9 @@ function paintTrace(kind,canvas){const b=canvas.getBoundingClientRect();if(b.wid
  const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const param=traceParams[kind];ctx.strokeStyle=g.stability<22&&kind==='ecg'?'#ff808d':param.color;ctx.lineWidth=param.line;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+ const param=traceParams[kind];
+ if(!g?.monitorOn){ctx.strokeStyle='rgba(133,164,174,.42)';ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(0,h*.62);ctx.lineTo(w,h*.62);ctx.stroke();ctx.fillStyle='rgba(186,201,207,.55)';ctx.font='10px ui-monospace, monospace';ctx.fillText('STANDBY',8,13);return}
+ ctx.strokeStyle=g.stability<22&&kind==='ecg'?'#ff808d':param.color;ctx.lineWidth=param.line;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
  const positions=traceSamplePositions(kind,w,param.duration);
  for(let i=0;i<positions.length;i++){
   const x=positions[i],behind=(1-x/w)*param.duration;
@@ -727,11 +733,6 @@ function paintTrace(kind,canvas){const b=canvas.getBoundingClientRect();if(b.wid
  }
  ctx.stroke();
 }
-function drawMonitor(now){tick(now);if(g&&!g.finished){for(const kind of Object.keys(traceParams)){
- const canvas=$('wave-'+kind);if(canvas)paintTrace(kind,canvas)
- }if(now-lastHudRefresh>130){lastHudRefresh=now;updateFloatingHud()}
- if(audioOn&&!g.paused&&now>beepAt){beepAt=now+60000/Math.max(26,g.vitals.hr);beep()}}
- requestAnimationFrame(drawMonitor)
-}
+function drawMonitor(now){tick(now);if(g&&!g.finished){for(const kind of Object.keys(traceParams)){const canvas=$('wave-'+kind);if(canvas)paintTrace(kind,canvas)}if(now-lastHudRefresh>130){lastHudRefresh=now;updateFloatingHud()}if(g.monitorOn&&audioOn&&!g.paused&&now>beepAt){beepAt=now+60000/Math.max(26,g.vitals.hr);beep()}}requestAnimationFrame(drawMonitor)}
 render();
 requestAnimationFrame(drawMonitor);
