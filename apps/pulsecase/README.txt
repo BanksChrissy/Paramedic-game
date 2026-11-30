@@ -27,6 +27,14 @@ SOURCE INFORMATION USED FOR HIGH-LEVEL MEDICATION LOGIC
 - 2025 American Red Cross adult sepsis and septic shock code card.
 
 TECHNICAL
-Host these files together on an HTTPS static site. sw.js caches the version 7 assets.
+Host these files together on an HTTPS static site. sw.js caches the version 10 assets.
 
 V9.1 iOS home-screen fix: non-translucent iOS status bar + standalone safe-area clearance.
+
+V10 iPad workstation regression fix (Nov 30, 2026)
+- Resolved conflicting legacy grid placement between the vertical navigation rail and the new tab bar.
+- Patient header is a stable three-column grid with name, severity and clock.
+- Tablet workstation uses an explicit 4-row grid: heading, status, tabs, scrollable content.
+- Monitor standby now hides ALL numeric vitals until enabled (including during live refresh).
+- Responsive layouts tested at 1024x768, 1366x1024, 820x1180 and 390x844.
+- Tested tab switching, medication modal, 40 medications, 32 interventions, test search, and results.

@@ -767,3 +767,111 @@ body{background:linear-gradient(165deg,#071018,#071018 40%,#07111a)}
 @media (display-mode: standalone) and (max-width:790px){
   .appbar .inner{padding-top:10px}
 }
+
+/* V10: single authoritative workstation geometry.
+   Clears legacy vertical-rail grid placements that were colliding with V9 tabs. */
+.patient-head{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(128px,180px) auto;
+  grid-template-rows:auto;
+  gap:12px 22px;
+  align-items:center;
+  min-height:86px;
+  padding:11px 16px;
+}
+.patient-identity{min-width:0}
+.patient-identity .patient-key{display:flex;gap:10px;justify-content:flex-start;align-items:center;flex-wrap:wrap;margin-bottom:5px}
+.patient-identity h1{font-size:clamp(19px,2vw,25px);line-height:1.13;margin:0;color:#f0f1e9;overflow-wrap:anywhere}
+.patient-identity .patient-complaint{font-size:12px;margin:3px 0 0;color:#b5c3c5;line-height:1.25;overflow-wrap:anywhere}
+.patient-head .patient-status{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;width:100%;min-width:0;margin:0}
+.patient-head .reserve-label{font-size:10px;line-height:1.3;white-space:nowrap;text-transform:uppercase}
+.patient-head .reserve-track{width:100%;max-width:none;height:4px}
+.patient-head .patient-last{font-size:8px;white-space:nowrap;align-self:start;margin:0;color:#8da0a6}
+.patient-head .case-clock-wrap{display:flex;flex-direction:column;justify-content:center;align-items:end;min-width:99px;grid-column:3;grid-row:1}
+.patient-head .case-clock{font-size:clamp(26px,3.4vw,40px);line-height:1;letter-spacing:-.045em}
+.monitor{display:block!important;height:auto!important;min-height:0!important;overflow:hidden}
+.monitor-top{min-height:44px;margin:0!important;padding:8px 12px!important}
+.monitor-rack{align-items:stretch}
+.trace-card,.metric-card{padding:8px;min-height:0}
+.trace-card .trace-screen{height:57px}
+.trace-value b,.metric-card-value b{font-size:clamp(17px,2vw,25px);line-height:1.1}
+.trace-value small,.metric-card-value small{font-size:9px;overflow-wrap:anywhere}
+.trace-card.is-off .trace-value b,.metric-card.is-off .metric-card-value b{color:#92a8b2}
+.trace-card .trace-screen{background-color:#07131b}
+.monitor-disclaimer{margin-top:7px}
+
+@media(min-width:791px){
+ body.case-active{overflow:hidden}
+ .appbar .inner{padding:11px 17px;min-height:52px}
+ .dashboard{max-width:none;min-height:0;height:calc(100dvh - 58px - env(safe-area-inset-top,0px));padding:10px 12px 12px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}
+ .workgrid{display:grid;min-height:0;min-width:0;height:100%;grid-template-columns:minmax(285px,320px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;align-items:stretch}
+ .workgrid>.monitor{grid-column:1 / -1;grid-row:1;min-width:0}
+ .workgrid>.left-rail{grid-column:1;grid-row:2;min-width:0;min-height:0;display:block;overflow:hidden}
+ .left-rail>.operator{height:100%;min-height:0;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+ .left-rail .operator-history{min-height:0;max-height:none;overflow:auto}
+ .workgrid>.desk{grid-column:2;grid-row:2;min-width:0;min-height:0;height:100%;overflow:hidden;
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+   grid-template-rows:auto auto 57px minmax(0,1fr)!important;align-items:stretch}
+ .desk>.desk-top{grid-column:1!important;grid-row:1!important;min-width:0;min-height:58px;height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:9px 13px}
+ .desk>.desk-statusbar{grid-column:1!important;grid-row:2!important;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row;position:relative;gap:0;overflow:hidden}
+ .desk-stat{padding:7px 9px;min-width:0;min-height:49px}
+ .desk-stat span{font-size:8px}
+ .desk-stat b{font-size:12px}
+ .desk-stat small{font-size:9px}
+ .desk>.tabs{grid-column:1!important;grid-row:3!important;position:relative;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:column;flex-direction:row;min-width:0;width:100%;height:57px;min-height:57px;max-height:57px;overflow:hidden;gap:5px;padding:5px 8px;border-bottom:1px solid #30434a}
+ .desk .tabs>.tab{width:auto!important;height:100%;min-height:0;min-width:0;max-width:none;position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px!important;margin:0;flex:none;border:1px solid #273c44;border-radius:5px;text-align:center;color:#a6b8c0;background:#14242d;box-shadow:none;white-space:normal}
+ .desk .tabs>.tab.active{border:1px solid #63a79f!important;border-bottom:2px solid #9ddac7!important;background:#24403e;color:#eef8f1}
+ .desk .tabs>.tab .symbol{font:700 11px ui-monospace,monospace;line-height:1;opacity:1}
+ .desk .tabs>.tab .nav-text{font:700 10px ui-monospace,monospace;line-height:1.15;letter-spacing:0;text-align:center}
+ .desk>.desk-body{grid-column:1!important;grid-row:4!important;min-width:0;min-height:0!important;height:auto!important;max-height:none;display:block;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0!important;scrollbar-gutter:auto;background:#171e22}
+ .room-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(220px,.65fr);min-width:0;gap:12px;padding:12px;align-content:start;align-items:start}
+ .room-main,.room-side{min-width:0;align-content:start}
+ .room-grid .case-record{background:#dfdccb;color:#26302c}
+ .room-grid .case-record .record-line{color:#3a4b47}
+ .room-grid .case-record .dispatch-copy{color:#26302c}
+ .room-register{background:#151e23}
+}
+@media(min-width:791px) and (max-height:850px){
+ .patient-head{min-height:76px;padding:8px 13px}
+ .workgrid{gap:8px}
+ .monitor-rack{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px}
+ .trace-card,.metric-card{padding:7px;gap:5px}
+ .trace-card .trace-screen{height:48px}
+ .monitor-disclaimer{margin-top:5px;padding:4px 8px}
+ .room-grid{grid-template-columns:1fr;padding:10px}
+ .room-side{grid-template-columns:1fr 1fr}
+}
+@media(min-width:791px) and (max-width:980px) and (min-height:851px){
+ .monitor-rack{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .workgrid{grid-template-columns:minmax(250px,290px) minmax(0,1fr)}
+ .room-grid{grid-template-columns:1fr}
+ .room-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .desk>.desk-statusbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:790px){
+ body.case-active{overflow-x:hidden;overflow-y:auto}
+ .patient-head{grid-template-columns:minmax(0,1fr) auto!important;gap:8px 12px;padding:9px 11px}
+ .patient-identity h1{font-size:19px}
+ .patient-identity .patient-complaint{font-size:11px}
+ .patient-head .patient-status{grid-column:1 / -1;grid-row:2;flex-direction:row;align-items:center;gap:8px}
+ .patient-head .reserve-track{max-width:115px}
+ .patient-head .patient-last{margin-left:auto}
+ .patient-head .case-clock-wrap{grid-column:2;grid-row:1}
+ .patient-head .case-clock{font-size:24px}
+ .workgrid{display:flex;flex-direction:column;gap:8px;height:auto;min-height:0}
+ .workgrid>.monitor{order:1;width:100%;height:auto}
+ .monitor-rack{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+ .workgrid>.left-rail{order:2;display:contents}
+ .workgrid .operator{order:2;display:block;width:100%;height:auto;min-height:0}
+ .workgrid>.desk{order:3;width:100%;min-height:0!important;height:auto!important;display:block!important;overflow:visible}
+ .desk>.desk-top{display:grid;grid-column:auto;grid-row:auto}
+ .desk>.desk-statusbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;grid-column:auto;grid-row:auto;overflow:hidden}
+ .desk>.tabs{display:none!important}
+ .desk>.desk-body{display:block;grid-column:auto;grid-row:auto;width:100%;height:auto!important;min-height:280px!important;max-height:none;overflow:visible;padding:0!important}
+ .room-grid{grid-template-columns:1fr;padding:8px;gap:8px}
+ .room-side{grid-template-columns:1fr}
+ .room-grid .case-record{background:#dfdccb;color:#26302c}
+ .room-grid .case-record .record-line{color:#3a4b47}
+ .room-grid .case-record .dispatch-copy{color:#26302c}
+ .dock{z-index:75}
+}
