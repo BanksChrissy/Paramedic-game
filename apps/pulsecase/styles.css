@@ -751,3 +751,19 @@ body{background:linear-gradient(165deg,#071018,#071018 40%,#07111a)}
  .trace-screen{height:56px}
  .tabs{display:none}
 }
+
+/* V9.1 — iOS Home Screen status bar clearance.
+   Use an opaque native status bar; treat the safe-area once, on the app bar,
+   so it cannot overlap the device clock in standalone display mode. */
+@media (display-mode: standalone){
+  html,body{background:#0a1117}
+  .appbar{padding-top:env(safe-area-inset-top,0px);background:#10171b}
+  .appbar .inner{padding-top:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .boot-frame{padding-bottom:env(safe-area-inset-bottom,0px)}
+}
+@media (display-mode: standalone) and (min-width:791px){
+  .dashboard{height:calc(100dvh - 68px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
+}
+@media (display-mode: standalone) and (max-width:790px){
+  .appbar .inner{padding-top:10px}
+}

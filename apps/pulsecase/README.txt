@@ -28,3 +28,5 @@ SOURCE INFORMATION USED FOR HIGH-LEVEL MEDICATION LOGIC
 
 TECHNICAL
 Host these files together on an HTTPS static site. sw.js caches the version 7 assets.
+
+V9.1 iOS home-screen fix: non-translucent iOS status bar + standalone safe-area clearance.
