@@ -1,3 +1,7 @@
+PULSE//CASE V8 — iPad-first workstation layout
+
+Changes from V7: fullscreen iPad workstation with independently scrollable clinical workspace, redesigned encounter header, persistent monitor + relay column, room report + quick commands with supporting relay summary, live status strip, and larger tablet navigation. Clinical simulation data and case logic carried over from V7.
+
 PULSE//CASE V7 — MEDICATION & INTERVENTION REGISTER
 
 A fictional, phone-friendly, remote emergency clinician game. The pathology is hidden until debrief. Mara, an untrained operator, carries out remote instructions using fictional guided assistance equipment.

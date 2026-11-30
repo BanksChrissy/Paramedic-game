@@ -593,3 +593,89 @@ h1,h2,h3{letter-spacing:-.025em}
 .order-transmit:disabled{opacity:.40;cursor:not-allowed}
 .order-sheet footer{padding:10px 14px 13px;color:#9aa8a4;font:500 9px ui-monospace,monospace;line-height:1.5;letter-spacing:.02em}
 @media(max-width:480px){.care-switch{font-size:10px;gap:5px;padding:11px 5px 8px}.order-overlay{padding:8px;align-items:flex-end}.order-sheet{width:100%;max-height:calc(100dvh - 16px)}.order-title{padding:14px 12px;font-size:20px}.order-record div{padding:10px 8px}.order-record small{font-size:8px}.order-record b{font-size:11px}.order-actions{padding:9px;gap:6px}.order-actions button{font-size:10px}.order-label{padding:11px 11px 8px}.order-presets{margin-left:11px;margin-right:11px}.order-sheet footer{font-size:8px}}
+
+
+/* V8 — iPad-first workstation refinement */
+body.case-active{background:radial-gradient(ellipse at 6% -9%,#193a47 0,transparent 34%),linear-gradient(160deg,#060c12,#09121b 52%,#0a1118)}
+.panel-lite{border:1px solid #344143;background:#151d20}
+.desk-statusbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid #314752;background:linear-gradient(180deg,#0f1b25,#122330)}
+.desk-stat{padding:10px 12px;border-right:1px solid #233946;display:grid;gap:4px;min-width:0}
+.desk-stat:last-child{border-right:0}
+.desk-stat span{font:800 9px ui-monospace,monospace;letter-spacing:.08em;color:#89a0ab}
+.desk-stat b{font-size:13px;line-height:1.25;color:#ecf4f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk-stat small{font-size:10px;color:#8fa5b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(255px,.64fr);gap:12px;align-items:start;min-height:100%}
+.room-main,.room-side{display:grid;gap:12px;align-content:start;min-width:0}
+.room-register{overflow:hidden;border-radius:12px}
+.relay-snapshot{border:1px solid #43545e;background:#141f27;border-radius:12px;padding:12px}
+.relay-brief strong{display:block;font-size:15px;color:#eef3e6;margin-bottom:6px}
+.relay-brief p{font-size:12px;color:#b7c3c8;line-height:1.5;margin:0}
+.relay-queue{margin-top:12px;padding-top:12px;border-top:1px solid #334956}
+.relay-queue span{display:block;font:800 9px ui-monospace,monospace;color:#cdb58c;letter-spacing:.09em;margin-bottom:6px}
+.relay-queue ul{margin:0;padding-left:18px;color:#d2dde2;font-size:12px;display:grid;gap:6px}
+.case-lower{border:1px solid #33424e;border-radius:12px;background:#12202b;padding:12px;display:grid;gap:10px}
+.case-lower .feed-title:first-child{margin-bottom:-2px}
+.case-lower .activity{padding:8px 0}
+.quick-command-list{border-bottom-left-radius:12px;border-bottom-right-radius:12px;overflow:hidden}
+.quick-command{min-height:62px;padding:14px 15px;font-size:14px}
+.quick-command span:nth-child(2){font-weight:640}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:7px 8px;overflow:visible}
+.tab{min-width:0;display:grid;justify-items:center;align-content:center;gap:3px;min-height:54px;border:1px solid transparent}
+.tab.active{border-color:#66cfc0;box-shadow:inset 0 0 0 1px #85e8da33}
+.tab .symbol{font-size:13px;line-height:1;font-family:ui-monospace,monospace;color:inherit}
+.tab .nav-text{font-size:11px;letter-spacing:.04em}
+.register-tools{position:sticky;top:0;z-index:4}
+.desk-body{scrollbar-gutter:stable}
+
+@media (min-width:791px){
+ html,body,#app{height:100%}
+ body.case-active{overflow:hidden}
+ .appbar{position:sticky;top:0;z-index:60}
+ .appbar .inner{max-width:none;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+ .brand{font-size:18px;line-height:1.02}
+ .brand small{margin-top:4px}
+ .top-meta{display:flex;align-items:center;gap:10px}
+ .dashboard{max-width:none;height:calc(100dvh - 68px - env(safe-area-inset-top));padding:12px 14px 14px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px}
+ .patient-head{margin:0;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1.25fr) auto auto;align-items:center;gap:14px;min-height:92px}
+ .patient-key{display:grid;gap:6px}
+ .patient-primary{display:contents}
+ .patient-primary>div:first-child{min-width:0}
+ .patient-head h1{font-size:28px;margin:0 0 4px}
+ .patient-head p{font-size:14px;margin:0}
+ .case-clock-wrap{text-align:right;align-self:center}
+ .case-clock{font-size:44px;line-height:.95}
+ .patient-status{display:grid;gap:7px;min-width:170px;justify-self:end}
+ .reserve-track{max-width:none;width:100%}
+ .workgrid{min-height:0;height:100%;grid-template-columns:minmax(330px,370px) minmax(0,1fr);gap:12px;align-items:stretch}
+ .left-rail{min-height:0;grid-template-rows:minmax(0,.56fr) minmax(0,.44fr)}
+ .left-rail>.panel,.desk{min-height:0;height:100%}
+ .monitor{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100%}
+ .monitor .module-head{margin-bottom:0}
+ .monitor-canvas{height:74px}
+ .vitals{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .vital{padding:9px 7px 8px;text-align:left}
+ .vital b{font-size:28px}
+ .vital small{font-size:10px}
+ .operator{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;height:100%}
+ .operator-history{max-height:none;min-height:0;padding-bottom:10px}
+ .com-actions{margin-top:auto}
+ .desk{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100%}
+ .desk-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end;padding:12px 14px 10px}
+ .desk-name{font-size:26px;font-weight:760;letter-spacing:-.04em}
+ .desk-time{font-size:20px;color:#e8c589;align-self:center}
+ .desk-body{min-height:0;height:100%;overflow:auto;padding:14px}
+ .result-tabs{position:sticky;top:0;background:#12212d;padding-bottom:10px;z-index:3}
+ .chart-stats,.metrics{grid-template-columns:repeat(4,1fr)}
+}
+@media (min-width:791px) and (max-width:1180px){
+ .dashboard{height:calc(100dvh - 66px - env(safe-area-inset-top));padding:10px 10px 12px}
+ .workgrid{grid-template-columns:minmax(305px,345px) minmax(0,1fr)}
+ .patient-head h1{font-size:24px}
+ .case-clock{font-size:38px}
+ .desk-statusbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .room-grid{grid-template-columns:1fr}
+ .room-side{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1181px){
+ .action-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
