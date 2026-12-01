@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#364841">
+  <title>Pulse//Case · Patient Templates V18</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="patients.css?v=18">
+  <script defer src="patient-model.js?v=18"></script>
+  <script defer src="patient-art.js?v=18"></script>
+  <script defer src="patients.js?v=18"></script>
+</head>
+<body>
+  <header class="studio-top"><a href="./?v=18">Back to the game</a><span>PULSE // CASE <b>ART STUDIO</b></span></header>
+  <main>
+    <section class="studio-heading"><div><span class="eyebrow">STANDARD PATIENT SET</span><h1>Patient templates</h1><p>Seven ages. Shared poses, expressions and equipment. Change a layer once and reuse it across the set.</p></div><button id="pause-preview" type="button" aria-pressed="false">Pause preview</button></section>
+    <section class="studio-workbench" aria-label="Patient template editor">
+      <div class="studio-preview"><div class="preview-label"><span>LIVE PREVIEW</span><span id="template-id">adult-female</span></div><canvas id="patient-preview" width="384" height="432" role="img" aria-label="Selected patient template"></canvas><div class="preview-foot"><span id="preview-description">Adult · female</span><span>128 × 144 PX</span></div></div>
+      <form class="studio-controls" id="patient-controls">
+        <fieldset><legend>Patient</legend><div class="control-grid">
+          <label>Age group<select id="patient-age" name="ageBand"><option value="neonate">Newborn · under 28 days</option><option value="infant">Infant · under 1 year</option><option value="toddler">Young child · 1–4 years</option><option value="child">Child · 5–11 years</option><option value="adolescent">Adolescent · 12–17 years</option><option value="adult" selected>Adult · 18–64 years</option><option value="older-adult">Older adult · 65+ years</option></select></label>
+          <label>Sex template<select id="patient-sex" name="sex"><option value="female">Female</option><option value="male">Male</option><option value="unspecified">Unspecified</option></select></label>
+          <label>Skin tone<select id="patient-tone" name="skinTone"><option value="light">Light</option><option value="medium" selected>Medium</option><option value="deep">Deep</option></select></label>
+          <label>Hair<select id="patient-hair" name="hair"><option value="template">Template default</option><option value="cropped">Cropped</option><option value="swept">Swept</option><option value="bob">Bob</option><option value="long">Long</option><option value="bald">Bald</option></select></label>
+        </div></fieldset>
+        <fieldset><legend>Pose & expression</legend><div class="control-grid">
+          <label>Position<select id="patient-pose" name="pose"><option value="reclined">Reclined</option><option value="supine">Supine</option><option value="seated">Seated</option></select></label>
+          <label>Breathing loop<select id="patient-breathing" name="breathing"><option value="normal">Steady</option><option value="labored">Increased effort</option><option value="none">No chest movement</option></select></label>
+          <label>Expression<select id="patient-expression" name="expression"><option value="neutral">Neutral</option><option value="pain">Discomfort</option><option value="unresponsive">Eyes closed</option></select></label>
+          <label>Skin appearance<select id="patient-skin-state" name="skinState"><option value="baseline">Baseline</option><option value="pale">Pallor</option><option value="flushed">Flushing</option><option value="cyanosed">Blue-grey lips</option></select></label>
+        </div></fieldset>
+        <fieldset><legend>Equipment layers</legend><div class="equipment-grid">
+          <label><input type="checkbox" name="nasalCannula">Nasal cannula</label><label><input type="checkbox" name="oxygenMask">Face mask</label><label><input type="checkbox" name="iv">IV line</label><label><input type="checkbox" name="ecg">ECG leads</label>
+        </div></fieldset>
+        <p class="studio-note">Each view uses the same patient profile. Equipment follows the face, chest and hand anchors as the pose changes.</p>
+      </form>
+    </section>
+    <section aria-labelledby="template-set-heading" class="template-section">
+      <div class="section-heading"><div><span class="eyebrow">REUSABLE CAST</span><h2 id="template-set-heading">The full patient set</h2><p>14 male / female templates and 7 unspecified-sex fallbacks. Infant body art is shared; hair and skin tone are independent layers.</p></div><div class="export-controls"><button id="export-sheet" type="button">Download PNG sheet</button><button id="export-manifest" type="button">Download layout JSON</button></div></div>
+      <div id="template-grid" class="template-grid"></div>
+      <p class="studio-note">The sheet exports 21 transparent cells in seven age columns and three sex rows. It uses the current pose, skin and equipment settings at frame zero. Age groups here organize artwork; clinical rules remain in each scenario.</p>
+    </section>
+    <footer><span>Original modular artwork for Pulse//Case</span><a href="./?v=18">Return to calls</a></footer>
+  </main>
+  <div id="studio-status" role="status" aria-live="polite"></div>
+</body>
+</html>

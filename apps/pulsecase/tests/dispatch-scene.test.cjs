@@ -107,6 +107,7 @@ test('dispatch scene resizes and cleans up its only visual animation loop on rem
   const r = runtime(), first = r.canvas();
   assert.equal(r.alias, r.api, 'Both public dispatch names must reference the same scene owner');
   assert.equal(r.api.mount(first), true);
+  assert.equal(r.api.inspect().speed, 96, 'Dispatch should use the faster drive preset while the reusable renderer keeps its own default');
   assert.equal(first.width, 600); assert.equal(first.height, 360);
   assert.equal(r.frames.size, 1);
   first.rect.width = 350; first.rect.height = 230;

@@ -59,3 +59,9 @@ mount(canvas, options), unmount(), setPaused(boolean), and inspect(). The dispat
 view supplies its own animation-pause button through PulseDispatch.toggleScenery.
 The view retains manual scenery pause as a session preference across calls.
 The clinical encounter begins only through the existing Respond to call action.
+
+V18 motion preset
+The reusable scene still defaults to 32 native px/s. Dispatch now selects 96
+px/s (three times V17). Foreground objects move at 1.5 times road speed; wheel
+phase and suspension depend on distance. All layers still wrap seamlessly at
+1,920 road pixels. The default dispatch scenery cycle is now 20 seconds.

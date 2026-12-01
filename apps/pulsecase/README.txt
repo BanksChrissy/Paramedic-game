@@ -1,3 +1,33 @@
+PULSE//CASE V18 — STANDARD PATIENT TEMPLATES
+
+PATIENT ART
+Original human-proportioned pixel patients follow the user's Poliklinika art
+reference: shaped faces, tonal shading and a restrained olive/teal palette.
+Seven age rigs each support female, male and unspecified-sex presets. Skin tone
+and hair are separate layers. The room sprite and new bedside exam portrait
+resolve to the same stable profile across all 226 existing encounters.
+
+The shared rig supports reclined/supine/seated positions, blinking, breathing
+loops, expressions, skin appearance and anchored mask/cannula/IV/ECG layers.
+Completed equipment work appears in game. Pathology-specific visual states can
+be authored separately from appearance; default portraits do not infer hidden
+clinical signs. The clinician silhouettes and shared scene palette were revised
+to match the new patient direction.
+
+PATIENT STUDIO
+Open patients.html, linked from the call-library footer, to compare the whole
+21-template set and preview its shared layers. Export a transparent PNG sheet
+and matching JSON cell/anchor manifest for reuse. See assets/PATIENT_TEMPLATES.txt
+for the art contracts, authoring fields and exact animation/state limitations.
+
+FASTER DISPATCH
+Dispatch now runs at 96 native px/s, three times its V17 speed. Foreground
+parallax is 1.5x the road speed, with distance-driven wheels and suspension.
+The visual clock remains separate from patient care and still respects manual
+pause and reduced motion.
+
+Previous release notes follow.
+
 PULSE//CASE V17 — DISPATCH DRIVING LOOP
 
 DISPATCH SCENE

@@ -1,0 +1,105 @@
+PULSE//CASE V18 — REUSABLE PATIENT ART
+
+PURPOSE
+One patient profile supplies both the ambulance-room sprite and the larger
+bedside portrait. The shapes, facial features, poses and equipment are layers
+on shared age rigs. New pathology art can change a layer or a state rather than
+requiring a new patient sprite for each case.
+
+VISUAL DIRECTION
+Original pixel artwork informed by the human proportions, shaped faces,
+restrained olive/teal/cream colors and hard-edged shading in the user's
+Poliklinika: Physician Simulator reference. No reference-game artwork is shipped.
+The clinicians share the new palette and more human-proportioned silhouettes.
+
+TEMPLATE SET
+Seven art-production groups, each with female, male and unspecified-sex presets:
+  neonate       under 28 days
+  infant        28 days to under 1 year
+  toddler       1 to under 5 years (displayed as Young child)
+  child         5 to under 12 years
+  adolescent    12 to under 18 years
+  adult         18 to under 65 years
+  older-adult   65 years and older
+These cutoffs organize artwork. They do not define clinical protocol rules.
+Infant anatomy is shared between sex presets. Skin tone and hairstyle are
+separate from sex. The default set has 14 male/female presets and 7 neutral
+fallbacks; it does not manufacture a sex for cases that leave it unspecified.
+
+FILES / LOAD ORDER
+patient-model.js -> patient-art.js -> world.js / game.js
+pixel-art.js supplies the room's other sprites and routes drawPatient calls to
+the new renderer when it is loaded. Its old three-size renderer is only a
+standalone compatibility fallback, not the patient art used by the complete app.
+patients.html / patients.css / patients.js provide the visual authoring studio.
+
+PROFILE
+PulsePatientModel.resolve(caseOrProfile) returns a frozen appearance profile:
+  templateId, ageBand, sex, ageYears, skinTone, hair, grayHair
+Explicit demographics and appearance take precedence over descriptor parsing.
+The resolver only reads id, patient, ageGroup, demographics and appearance;
+diagnosis, history, labs, vitals and hidden examination content are not inputs.
+Every current case has a parsed age. Case-id-based skin selection is stable.
+
+Example authored case fields:
+  demographics: { ageYears: 68, sex: 'female' },
+  appearance: { skinTone: 'deep', hair: 'bob', grayHair: true },
+  visual: { pose: 'reclined', expression: 'neutral', breathing: 'unassessed' }
+
+RENDERING API
+const profile = PulsePatientModel.resolve(clinicalCase);
+PulsePatientArt.drawPortrait(ctx, x, y, {
+  ...profile,
+  scale: 2,
+  pose: 'reclined',
+  breathing: 'normal',
+  expression: 'neutral',
+  skinState: 'baseline',
+  frame: 8,
+  devices: { nasalCannula: true, iv: true, ecg: true }
+});
+PulsePatientArt.drawWorld(ctx, x, y, { ...profile, ...visualOptions });
+PulsePatientArt.describe({ ...profile, ...visualOptions });
+
+All coordinates use a bottom-center anchor. Scale is an integer >= 1.
+Portrait cell: 128 x 144; anchor (64,144).
+Room cell: 58 x 48; anchor (29,48). Existing cot collisions and interaction
+targets remain compatible. Rendering uses integer rectangles / polygon scanlines.
+
+SHARED OPTIONS
+pose: reclined, supine, seated
+breathing: normal, labored, none, unassessed
+expression: neutral, pain, unresponsive
+skinState: baseline, pale, flushed, cyanosed
+skinTone: light, medium, deep
+hair: cropped, swept, bob, long, bald; grayHair is independent
+devices: nasalCannula, oxygenMask, iv, ecg (booleans)
+frame: an integer animation phase; the studio advances four phases per second
+
+The named portrait landmarks are face, mouth, chest, leftHand, rightHand.
+Equipment follows those age/pose anchors. The outer export anchor never moves.
+The renderer is pure presentation and has no treatment effects or timers.
+
+GAME INTEGRATION
+The model resolves once per encounter. Navigation reuses that appearance.
+The exam header includes a bedside portrait without adding an extra row above
+the assessment catalog. Both the portrait and room show completed IV and
+oxygen-device work and monitor connection. Queued or held actions show no device.
+The last executed oxygen-interface action determines mask versus cannula.
+Arrest cases use a supine, eyes-closed, no-breathing visual state.
+Other clinical visual changes can be authored in case.visual. Default chest
+animation is unassessed/static; pathology-specific signs are not inferred from
+the hidden diagnosis or arbitrarily generated from vital signs. The studio's
+breathing and skin examples are reusable art states, not a physiology model.
+Portrait frames use encounter time, so clinical pause freezes them. Reduced
+motion freezes their animation phase. Scenery uses its own independent clock.
+
+STUDIO AND EXPORT
+Open patients.html or the Patient templates link in the call-library footer.
+Changing age/sex selects one profile; pose, skin tone, expression and equipment
+can be previewed across the set. Hair selection customizes the large preview;
+the comparison/export set retains each preset's default hairstyle.
+PNG export is transparent: 896 x 432, seven age columns, three sex rows in the
+order female, male, unspecified. Each cell is 128 x 144 at animation frame zero.
+The JSON export contains matching rectangles, profiles, layer names and anchors.
+The studio pauses for hidden tabs and reduced motion, and supports manual pause.

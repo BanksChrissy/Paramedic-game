@@ -8,7 +8,7 @@
     if (typeof window.PulseTravelScene?.create !== 'function') return false;
     if (typeof options.paused === 'boolean') manualPaused = options.paused;
     instance = window.PulseTravelScene.create(canvas, {
-      theme: 'suburban', speed: 32, direction: 'right', vehicle: 'ambulance-side',
+      theme: 'suburban', speed: 96, direction: 'right', vehicle: 'ambulance-side',
       label: 'Side-view pixel ambulance travelling along a looping road while you review the dispatch notes.',
       ...options, paused: manualPaused
     });

@@ -5,14 +5,14 @@
   'use strict';
 
   const palette = Object.freeze({
-    ink: '#293d4c', inkSoft: '#617b7d', paper: '#fff7e9', cream: '#ece9d7',
-    mint: '#a8cbbb', mintLight: '#d7e7d0', mintDark: '#739787', teal: '#447f79',
-    pink: '#edc4ad', coral: '#d99488', blue: '#7da8c2', navy: '#3e627d',
-    gold: '#dfbc70', floor: '#d6e2ce', floorLight: '#e4ead7', shadow: '#a7bdae',
-    skinLight: '#eeb697', skinMid: '#c88d6e', skinDark: '#986752',
-    skinShade: '#c98a70', hair: '#855747', hairDark: '#4d4442',
+    ink: '#303b3b', inkSoft: '#647267', paper: '#eee9d8', cream: '#d9d8c0',
+    mint: '#a4bba7', mintLight: '#cdd5bc', mintDark: '#748a76', teal: '#557d73',
+    pink: '#d8b99a', coral: '#bc8874', blue: '#809ba2', navy: '#526b73',
+    gold: '#c9ae70', floor: '#bdcbb4', floorLight: '#d9dfc6', shadow: '#92a38e',
+    skinLight: '#d6a482', skinMid: '#ad7958', skinDark: '#79543f',
+    skinShade: '#b77e63', hair: '#736251', hairDark: '#50443b',
     navyShade: '#294454', blueShade: '#4c7896', coralShade: '#a76063',
-    green: '#79a995', greenShade: '#4e806d', metal: '#b2c9c7', metalShade: '#7e9b9f',
+    green: '#79a995', greenShade: '#4e806d', metal: '#acb9ac', metalShade: '#778e84',
     vehicleWhite: '#e5e8e6', vehicleGray: '#bcc4c4', vehicleRed: '#b94e52'
   });
 
@@ -54,42 +54,32 @@
   }
 
   function person(options = {}) {
-    const s = shape(), r = s.rect, c = palette;
+    const s = shape(), r = s.rect, p = s.poly, c = palette;
     const role = uniforms[options.role] ? options.role : 'lead', u = uniforms[role];
     const skin = c[options.skin] || u.skin, hair = c[options.hair] || u.hair;
+    const shade = skin === c.skinDark ? '#5b4034' : skin === c.skinMid ? '#89583f' : '#b77e63';
     const step = options.walking ? Math.abs(Math.floor(Number(options.frame) || 0)) % 2 : 0;
     const back = !!options.back, working = !!options.working, reach = working ? Math.abs(Math.floor(Number(options.frame) || 0)) % 2 : 0;
-    // Twenty native pixels across, thirty-one high; shared silhouette for every role.
-    r(5, 0, 10, 1, c.ink); r(3, 1, 14, 2, c.ink); r(2, 3, 16, 10, c.ink);
-    r(1, 6, 18, 6, c.ink); r(3, 13, 14, 3, c.ink); r(5, 16, 10, 2, c.ink);
-    r(4, 2, 12, 12, skin); r(2, 7, 16, 4, skin); r(5, 14, 10, 2, skin);
-    r(4, 2, 12, 3, hair); r(3, 4, 3, 5, hair); r(14, 4, 3, 5, hair);
-    r(5, 1, 10, 2, hair); r(6, 4, 2, 3, hair); r(8, 4, 2, 1, hair);
-    r(4, 12, 1, 2, c.skinShade); r(15, 11, 1, 3, c.skinShade);
-    if (back) {
-      r(4, 4, 12, 10, hair); r(6, 14, 8, 1, hair);
-      r(5, 3, 4, 1, c.hair); r(3, 7, 1, 5, hair);
-    } else {
-      r(6, 8, 2, 3, c.ink); r(12, 8, 2, 3, c.ink);
-      r(9, 12, 2, 1, c.skinShade);
-      if (role === 'airway') { r(5, 11, 10, 3, c.paper); r(7, 14, 6, 1, c.metal); }
-    }
-    // Arms, scrub body and shoes use one-pixel outer contours throughout.
-    r(4, 17, 12, 11, c.ink); r(2, 18, 3, 8, c.ink); r(15, 18, 3, 8, c.ink);
-    r(5, 17, 10, 9, u.main); r(3, 19 + step, 2, 4, u.main); r(15, 19 - step, 2, 4, u.main);
-    r(3, 23 + step, 2, 2, skin); r(15, 23 - step, 2, 2, skin);
-    if (working) { r(0, 20 - reach, 5, 4, c.ink); r(1, 21 - reach, 3, 2, skin); r(15, 18 + reach, 5, 4, c.ink); r(16, 19 + reach, 2, 2, u.main); r(18, 19 + reach, 1, 2, skin); }
-    r(5, 24, 10, 2, u.shade); r(5, 18, 1, 6, u.light);
-    r(8, 17, 4, 2, c.paper); r(9, 19, 2, 1, u.shade);
-    if (back) { r(6, 20, 8, 2, u.light); r(7, 22, 6, 1, u.shade); }
-    else {
-      r(12, 20, 2, 3, c.paper); r(12, 20, 2, 1, u.shade);
-      if (role === 'lead') { r(5, 23, 10, 2, c.metal); r(9, 23, 2, 2, c.ink); }
-      if (role === 'assessment') { r(6, 19, 1, 4, c.ink); r(7, 22, 2, 1, c.ink); }
-    }
-    r(5, 26, 4, 4 - step, c.ink); r(11, 26, 4, 3 + step, c.ink);
+    // A smaller head and longer torso/legs keep the team in the patient art's
+    // human-proportioned vocabulary while preserving the existing 20 x 31 rig.
+    r(7, 0, 6, 1, c.ink); r(5, 1, 10, 9, c.ink); r(6, 10, 8, 2, c.ink);
+    r(6, 2, 8, 7, skin); r(7, 9, 6, 2, skin); r(5, 5, 1, 3, skin); r(14, 5, 1, 3, skin);
+    r(6, 1, 8, 2, hair); r(5, 3, 2, 3, hair); r(13, 3, 2, 3, hair); r(7, 0, 6, 2, hair);
+    r(6, 8, 1, 2, shade); r(12, 9, 1, 1, shade);
+    if (back) { r(6, 3, 8, 7, hair); r(7, 10, 6, 1, hair); r(7, 2, 4, 1, c.hair); }
+    else { r(7, 5, 2, 1, shade); r(11, 5, 2, 1, shade); r(8, 6, 1, 1, c.ink); r(12, 6, 1, 1, c.ink); r(10, 7, 1, 2, shade); r(9, 10, 2, 1, shade); }
+    r(8, 11, 4, 3, shade); r(9, 11, 2, 2, skin);
+    p([[5, 12], [8, 11], [10, 14], [12, 11], [15, 12], [17, 15], [15, 22], [5, 22], [3, 15]], c.ink);
+    p([[5, 13], [8, 12], [10, 15], [12, 12], [15, 13], [16, 15], [14, 21], [6, 21], [4, 15]], u.main);
+    r(5, 15, 1, 6, u.light); r(13, 15, 2, 6, u.shade); r(6, 21, 8, 2, u.shade);
+    r(2, 15 + step, 3, 8, c.ink); r(3, 15 + step, 2, 5, u.main); r(3, 20 + step, 2, 2, skin);
+    r(15, 15 - step, 3, 8, c.ink); r(15, 15 - step, 2, 5, u.main); r(15, 20 - step, 2, 2, skin);
+    if (working) { r(0, 17 - reach, 5, 4, c.ink); r(1, 18 - reach, 3, 2, skin); r(15, 15 + reach, 5, 4, c.ink); r(16, 16 + reach, 2, 2, u.main); r(18, 16 + reach, 1, 2, skin); }
+    if (back) { r(6, 15, 8, 2, u.light); r(8, 18, 4, 1, u.shade); }
+    else { r(12, 16, 2, 3, c.paper); r(12, 16, 2, 1, u.shade); if (role === 'assessment') { r(6, 13, 1, 4, c.ink); r(7, 17, 2, 1, c.ink); } if (role === 'airway') { r(7, 8, 7, 2, c.paper); r(9, 10, 3, 1, c.metal); } }
+    r(5, 22, 4, 7 - step, c.ink); r(11, 22, 4, 6 + step, c.ink);
+    r(6, 23, 2, 5 - step, u.shade); r(12, 23, 2, 4 + step, u.shade);
     r(4, 29 - step, 5, 2, c.ink); r(11, 28 + step, 5, 2, c.ink);
-    r(6, 26, 2, 2, u.shade); r(12, 26, 2, 2, u.shade);
     r(5, 29 - step, 3, 1, c.inkSoft); r(12, 28 + step, 3, 1, c.inkSoft);
     return { pixels: s.pixels, width: 20, height: 31, anchorX: 10, anchorY: 31 };
   }
@@ -299,7 +289,10 @@
     return true;
   }
   function drawPerson(ctx, x, y, options = {}) { return paint(ctx, person(options), x, y, options); }
-  function drawPatient(ctx, x, y, options = {}) { return paint(ctx, patient(options), x, y, options); }
+  function drawPatient(ctx, x, y, options = {}) {
+    if (window.PulsePatientArt) return window.PulsePatientArt.drawWorld(ctx, x, y, { ageBand: options.variant === 'infant' ? 'infant' : options.variant === 'child' ? 'child' : 'adult', ...options });
+    return paint(ctx, patient(options), x, y, options);
+  }
   function drawProp(ctx, name, x, y, options = {}) {
     if (name === 'patient' || name === 'bed') return drawPatient(ctx, x, y, options);
     return paint(ctx, prop(name, options), x, y, options);

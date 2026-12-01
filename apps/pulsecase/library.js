@@ -133,7 +133,7 @@
           <div id="study-pagination">${paginationHTML(visible)}</div>
           <div class="study-case-grid" id="study-case-grid">${resultsHTML(visible)}</div>
         </section>
-        <footer class="study-footer"><span>Fictional patients · authored clinical responses · practice and review</span><span>${state.sessionOnly ? 'Progress is kept for this session only.' : 'Progress is saved on this device.'}</span></footer>
+        <footer class="study-footer"><a href="patients.html?v=18">Patient templates</a><span>Fictional patients · authored clinical responses · practice and review</span><span>${state.sessionOnly ? 'Progress is kept for this session only.' : 'Progress is saved on this device.'}</span></footer>
       </main>
     </div>`;
   }

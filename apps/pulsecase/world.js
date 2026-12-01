@@ -299,7 +299,7 @@
         const q = point(s.x, s.y, s.z || 0);
         if (!s.z) shadow(ctx, q.x, q.y, s.id === 'patient' ? 53 : 22);
         if (nearestStation()?.id === s.id && !s.z) surface(ctx, s.x - .55, s.y - .55, 1.1, 1.1, 1, PALETTE.cream, PALETTE.gold);
-        if (s.id === 'patient') window.PulsePixel?.drawPatient(ctx, Math.round(q.x), Math.round(q.y), { variant: ['adult', 'child', 'infant'].includes(live.options.patientVariant) ? live.options.patientVariant : 'adult', stretcher: true });
+        if (s.id === 'patient') window.PulsePixel?.drawPatient(ctx, Math.round(q.x), Math.round(q.y), { variant: ['adult', 'child', 'infant'].includes(live.options.patientVariant) ? live.options.patientVariant : 'adult', ...live.options.patientAppearance, ...live.options.patientVisual, stretcher: true });
         else prop(ctx, s.id === 'equipment' ? 'cart' : s.id === 'handoff' ? 'tablet' : 'mounted-monitor', q.x, q.y, { live: !!live.options.monitorOn });
       } })),
       ...TEAM.map(member => ({ depth: member.x + member.y, draw: () => {
@@ -424,7 +424,7 @@
   function updateOptions(options = {}) { if (!live) return false; live.options = { ...live.options, ...options }; if (options.paused) stopMovement(); inform(false); return true; }
   function inspect() {
     const state = live?.state || saved;
-    return { mounted: !!live, caseKey: state?.caseKey || null, player: state ? { ...state.player } : null, walking: !!state?.walking, path: state ? state.path.map(p => ({ ...p })) : [], destination: state?.destination ? { ...state.destination } : null, pending: state?.pending || null, nearest: nearestStation()?.id || null, art: 'shared-pixel-grid', scene: 'ambulance-interior', patientVariant: live?.options.patientVariant || 'adult', team: TEAM.map(m => ({ ...m, working: workingRoles().has(m.role) })), view: live?.view ? { ...live.view } : null, hits: live ? live.hits.map(hit => ({ ...hit })) : [], stations: STATIONS.map(s => ({ id: s.id, title: s.title, direct: !!s.direct, approach: { ...s.approach } })) };
+    return { mounted: !!live, caseKey: state?.caseKey || null, player: state ? { ...state.player } : null, walking: !!state?.walking, path: state ? state.path.map(p => ({ ...p })) : [], destination: state?.destination ? { ...state.destination } : null, pending: state?.pending || null, nearest: nearestStation()?.id || null, art: 'shared-pixel-grid', scene: 'ambulance-interior', patientVariant: live?.options.patientVariant || 'adult', patientAppearance: live?.options.patientAppearance ? { ...live.options.patientAppearance } : null, team: TEAM.map(m => ({ ...m, working: workingRoles().has(m.role) })), view: live?.view ? { ...live.view } : null, hits: live ? live.hits.map(hit => ({ ...hit })) : [], stations: STATIONS.map(s => ({ id: s.id, title: s.title, direct: !!s.direct, approach: { ...s.approach } })) };
   }
   window.PulseWorld = {
     mount, unmount, interact, moveDirection, stopMovement, updateOptions,

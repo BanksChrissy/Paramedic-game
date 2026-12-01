@@ -1,6 +1,7 @@
-PULSE//CASE V17 — ONE PIXEL ART SYSTEM
+PULSE//CASE V18 — ONE PIXEL ART SYSTEM
 
-The active artwork is defined in ../pixel-art.js. Characters, patients, clinical
+The active artwork is defined in ../pixel-art.js and ../patient-art.js.
+Characters, patients, clinical
 equipment and interface icons use the same integer-pixel primitives. There are
 no external artwork downloads or alternate fallback sprites in the active art
 system. The earlier generated sprite atlas is an archived V13 asset and is no
@@ -8,13 +9,14 @@ longer the source of scene or interface artwork.
 
 VISUAL RULES
 - One native pixel grid for people, props, outlines and scene furniture.
-- One dark navy pixel around the silhouette; flat two-tone shading.
-- Cream and mint interiors, navy lead uniform, mint assessment uniform, blue
+- One dark olive-charcoal pixel around the silhouette; flat tonal shading.
+- Muted cream and olive/teal interiors, navy lead uniform, mint assessment uniform, blue
   airway uniform and coral treatment uniform.
-- Every clinician uses the same 20 x 31 pixel proportions and walking poses.
-- The patient is rendered on a 58 x 48 pixel cot. The ambulance version adds a
-  folding stretcher underframe. Adult, child and infant figures share its palette
-  and proportions without inventing clinical signs.
+- Every clinician uses the same 20 x 31 pixel rig and walking poses, with a
+  smaller head and longer torso/legs than the earlier chibi set.
+- Patients have a 58 x 48 room sprite and 128 x 144 bedside portrait. Seven age
+  rigs support female, male and unspecified-sex profiles. Skin, hair, face,
+  clothing, blanket, poses and equipment are shared layers. See PATIENT_TEMPLATES.txt.
 - Isometric shapes are filled with integer scanlines; no smoothed vector edge,
   gradients, high-resolution sprite crop or independently scaled character art.
 - Scenes upscale native pixels with nearest-neighbor rendering. UI SVGs use
@@ -33,7 +35,9 @@ API
 PulsePixel.palette: frozen shared color vocabulary.
 PulsePixel.uniforms: lead, assessment, airway and treatment role colors.
 PulsePixel.drawPerson(ctx, x, y, {role, scale, back, walking, working, frame}).
-PulsePixel.drawPatient(ctx, x, y, {variant: 'adult'|'child'|'infant', scale, stretcher}).
+PulsePixel.drawPatient(ctx, x, y, {ageBand, sex, skinTone, pose, frame, devices, scale}).
+PulsePatientModel.resolve(caseOrProfile): stable age/sex/appearance profile.
+PulsePatientArt.drawPortrait / drawWorld / describe: shared patient art and anchors.
 PulsePixel.drawProp(ctx, name, x, y, {scale, live}).
 PulsePixel.icon(name): safe standalone inline SVG using the same pixel shapes.
 
@@ -50,5 +54,6 @@ only; the clinical monitor panel remains the source of measured information.
 
 PROVENANCE
 Original code-native shapes authored for this game. The user's medical pixel-art
-reference informed proportions and a restrained palette; it is not embedded or
-copied as a production sprite. Runtime art and UI icons share one implementation.
+references, including Poliklinika: Physician Simulator, informed proportions,
+facial shading and a restrained palette. No reference-game artwork is embedded
+or copied as a production sprite. Runtime art and UI icons share drawing code.

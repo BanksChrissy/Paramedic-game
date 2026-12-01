@@ -35,7 +35,7 @@ function runtime() {
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   require('./load-cases.cjs').loadCases(context);
-  vm.runInContext(fs.readFileSync(path.join(appDir, 'pixel-art.js'), 'utf8'), context, { filename: 'pixel-art.js' });
+  for (const file of ['pixel-art.js', 'patient-model.js', 'patient-art.js']) vm.runInContext(fs.readFileSync(path.join(appDir, file), 'utf8'), context, { filename: file });
   vm.runInContext(fs.readFileSync(path.join(appDir, 'game.js'), 'utf8'), context, { filename: 'game.js' });
   vm.runInContext(fs.readFileSync(path.join(appDir, 'app.js'), 'utf8') + `
     globalThis.api = {
@@ -80,6 +80,43 @@ test('replaying a case creates a new world session and resets the open clinical 
   assert.notEqual(a.game.inspect().sessionKey, firstKey, 'A replay must not reuse the previous player position');
   assert.equal(a.game.inspect().panel, null);
   assert.equal(a.state().time, 0);
+});
+
+test('the patient profile survives navigation and the exam portrait does not expose hidden measurements', () => {
+  const a = runtime();
+  for (const [caseId, expected] of [['c1', 'older-adult-female'], ['sp14', 'infant-unspecified'], ['sp22', 'neonate-unspecified'], ['sp57', 'adolescent-unspecified'], ['c17', 'toddler-male']]) {
+    a.startCase(caseId);
+    const profile = a.game.inspect().patient, before = clinicalSnapshot(a.state());
+    assert.equal(profile.templateId, expected);
+    a.game.interact('patient');
+    const html = a.mainCase();
+    assert.ok(html.includes('id="patient-portrait"'));
+    assert.ok(html.includes('Choose an assessment below to collect findings.'));
+    assert.equal(html.includes(a.cases.find(c => c.id === caseId).dx), false);
+    a.game.close(); a.game.interact('patient');
+    assert.equal(JSON.stringify(a.game.inspect().patient), JSON.stringify(profile));
+    assert.equal(clinicalSnapshot(a.state()), before);
+    assert.equal(a.state().observations.length, 0);
+  }
+});
+
+test('patient equipment layers follow completed care, never queued orders or held actions', () => {
+  const a = runtime(); a.startCase('c1');
+  let view;
+  a.sandbox.PulseWorld = { unmount() {}, stopMovement() {}, updateOptions(options) { view = options.patientVisual; } };
+  a.game.update();
+  assert.equal(view.devices.nasalCannula, false); assert.equal(view.devices.iv, false); assert.equal(view.devices.ecg, false);
+  a.queueCommand('treat', 'oxygen'); a.queueCommand('treat', 'iv'); a.game.update();
+  assert.equal(view.devices.nasalCannula, false, 'A queued oxygen order appeared on the patient');
+  assert.equal(view.devices.iv, false, 'A queued IV appeared on the patient');
+  for (const task of a.teamActiveTasks()) if (task.status === 'clarify') a.resolveChoice(task.prompt.choices.findIndex(choice => choice[1] === true), task.uid);
+  const doneAt = Math.max(...a.teamActiveTasks().map(task => task.finishAt));
+  a.advance(doneAt - a.state().time + .01); a.game.update();
+  assert.equal(view.devices.nasalCannula, true); assert.equal(view.devices.iv, true);
+  a.state().actionHistory.push({ id: 'oxygen_nrb', time: a.state().time, blocked: true }); a.game.update();
+  assert.equal(view.devices.oxygenMask, false, 'A held interface change appeared on the patient');
+  assert.equal(view.devices.nasalCannula, true);
+  a.powerMonitor(true); a.game.update(); assert.equal(view.devices.ecg, true);
 });
 
 test('world stations open clinical tools without administering care or automatically handing off', () => {

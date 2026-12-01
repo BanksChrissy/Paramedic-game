@@ -1,8 +1,9 @@
-/* Pulse//Case V16. The playable room is a view over the existing clinical engine. */
+/* Pulse//Case V18. The playable room is a view over the existing clinical engine. */
 (function () {
   'use strict';
   let session = 0;
-  const ui = { sessionKey: '', panel: null, clinician: 'assessment', lastHint: '', nearestId: null, focusPanel: false, scroll: {} };
+  const ui = { sessionKey: '', panel: null, clinician: 'assessment', lastHint: '', nearestId: null, focusPanel: false, scroll: {}, patient: null };
+  let portraitFrame = '';
   const panels = new Set(['clinical', 'clinician', 'relay', 'monitor', 'help', 'exit']);
   const tabs = new Set(['room', 'exam', 'orders', 'results', 'care', 'chart']);
   const stationNames = { patient: 'Patient', monitor: 'Monitor', equipment: 'Care cart', assessment: 'Assessment', airway: 'Airway', treatment: 'Treatment', team: 'Team', handoff: 'Handoff' };
@@ -19,6 +20,8 @@
     ui.nearestId = null;
     ui.focusPanel = false;
     ui.scroll = {};
+    ui.patient = window.PulsePatientModel?.resolve(window.PULSE_CASES?.find(c => c.id === caseId) || {}) || null;
+    portraitFrame = '';
   }
 
   function open(panel, tab) {
@@ -113,10 +116,36 @@
     }).join('')}</nav>`;
   }
 
+  function patientVisual() {
+    const c = getCase(), authored = c.visual || {}, completed = g.performed || [];
+    const oxygen = (g.actionHistory || []).filter(action => !action.blocked && ['oxygen', 'oxygen_nrb', 'hfno', 'cpap', 'bipap'].includes(action.id)).slice(-1)[0]?.id;
+    return { ...authored, pose: c.arrest ? 'supine' : authored.pose || 'reclined', expression: c.arrest ? 'unresponsive' : authored.expression || 'neutral',
+      breathing: c.arrest ? 'none' : authored.breathing || 'unassessed',
+      frame: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : Math.floor(g.time * 4),
+      devices: { ...authored.devices, nasalCannula: ['oxygen', 'hfno'].includes(oxygen), oxygenMask: ['oxygen_nrb', 'cpap', 'bipap'].includes(oxygen), iv: completed.some(id => ['iv', 'iv2'].includes(id)), ecg: !!g.monitorOn } };
+  }
+
+  function patientPortrait() {
+    if (!window.PulsePatientArt || !ui.patient) return '';
+    return `<section class="bedside-patient" aria-label="Patient appearance"><canvas id="patient-portrait" width="256" height="288" role="img" aria-label="Pixel portrait of the current patient">${html(getCase().patient)}</canvas><div><span class="bedside-kicker">BEDSIDE VIEW</span><h3>${html(getCase().patient)}</h3><p>Choose an assessment below to collect findings.</p></div></section>`;
+  }
+
+  function paintPatientPortrait() {
+    const canvas = $('patient-portrait');
+    if (!canvas || !ui.patient || !window.PulsePatientArt) return;
+    const visual = patientVisual(), key = JSON.stringify(visual);
+    if (portraitFrame === key && canvas.dataset?.painted === ui.sessionKey) return;
+    const ctx = canvas.getContext?.('2d'); if (!ctx) return;
+    ctx.clearRect(0, 0, 256, 288); ctx.imageSmoothingEnabled = false;
+    window.PulsePatientArt.drawPortrait(ctx, 128, 288, { ...ui.patient, ...visual, scale: 2 });
+    portraitFrame = key; if (canvas.dataset) canvas.dataset.painted = ui.sessionKey;
+  }
+
   function clinicalPanel() {
+    const portrait = g.tab === 'exam' ? patientPortrait() : '';
     return `<section class="desk game-clinical" aria-label="Clinical workstation">
-      <div class="desk-top"><div class="module-kicker">BEDSIDE WORKSTATION</div><div class="desk-name">${({ room: 'DISPATCH & CASE', exam: 'PHYSICAL EXAM', orders: 'DIAGNOSTIC TESTS', results: 'RESULTS', care: 'CARE & ORDERS', chart: 'CHART & HANDOFF' })[g.tab]}</div><span class="desk-time mono" id="desk-clock">${niceTime(g.time)}</span></div>
-      ${deskStatus()}<nav class="tabs" aria-label="Workstation sections">${navButtons()}</nav>
+      ${portrait || `<div class="desk-top"><div class="module-kicker">BEDSIDE WORKSTATION</div><div class="desk-name">${({ room: 'DISPATCH & CASE', exam: 'PHYSICAL EXAM', orders: 'DIAGNOSTIC TESTS', results: 'RESULTS', care: 'CARE & ORDERS', chart: 'CHART & HANDOFF' })[g.tab]}</div><span class="desk-time mono" id="desk-clock">${niceTime(g.time)}</span></div>${deskStatus()}`}
+      <nav class="tabs" aria-label="Workstation sections">${navButtons()}</nav>
       <div class="desk-body" id="desk-body">${tabContent()}</div>
     </section>`;
   }
@@ -184,6 +213,8 @@
       caseKey: ui.sessionKey,
       patientGroup: getCase().ageGroup || 'adult',
       patientVariant: /neonat|infant/i.test(getCase().ageGroup || '') ? 'infant' : /pediatric|child/i.test(getCase().ageGroup || '') ? 'child' : 'adult',
+      patientAppearance: ui.patient,
+      patientVisual: patientVisual(),
       teamTaskRoles: teamActiveTasks().filter(task => task.status === 'working').map(task => task.assignee),
       teamTaskRole: teamActiveTasks().find(task => task.status === 'working')?.assignee || null,
       monitorOn: !!g.monitorOn,
@@ -227,7 +258,8 @@
   function update() {
     if (!active()) return;
     window.PulseWorld?.updateOptions?.({ teamTaskRoles: teamActiveTasks().filter(task => task.status === 'working').map(task => task.assignee),
-      teamTaskRole: teamActiveTasks().find(task => task.status === 'working')?.assignee || null, monitorOn: !!g.monitorOn });
+      teamTaskRole: teamActiveTasks().find(task => task.status === 'working')?.assignee || null, monitorOn: !!g.monitorOn, patientVisual: patientVisual() });
+    paintPatientPortrait();
     for (const id of ['hr', 'spo2', 'bp', 'rr']) {
       const element = $('world-vital-' + id);
       if (element) element.textContent = vitalDisplay(id).value;
@@ -243,5 +275,5 @@
     if (event.key === 'Escape' && ui.panel && active() && !document.querySelector('.overlay')) { event.preventDefault(); close(); }
   });
 
-  window.PulseGame = { reset, renderCase, mount, unmount, open, openClinician, close, visit, interact, interactNearest, returnToLibrary, update, inspect: () => ({ sessionKey: ui.sessionKey, panel: ui.panel, clinician: ui.clinician, tab: active() ? g.tab : null }) };
+  window.PulseGame = { reset, renderCase, mount, unmount, open, openClinician, close, visit, interact, interactNearest, returnToLibrary, update, inspect: () => ({ sessionKey: ui.sessionKey, panel: ui.panel, clinician: ui.clinician, patient: ui.patient ? { ...ui.patient } : null, tab: active() ? g.tab : null }) };
 })();

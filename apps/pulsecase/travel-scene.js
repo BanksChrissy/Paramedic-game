@@ -28,7 +28,7 @@
     const canRun = () => state.mounted && !state.paused && !state.reducedMotion && !state.hidden && speed() > 0 && typeof requestAnimationFrame === 'function';
     function layerOffsets() {
       const d = state.distance * (direction() === 'right' ? 1 : -1);
-      return { clouds: mod(d / 8, 240), hills: mod(d / 4, 480), buildings: mod(d / 2, 480), road: mod(d, 64), foreground: mod(d, 192) };
+      return { clouds: mod(d / 8, 240), hills: mod(d / 4, 480), buildings: mod(d / 2, 480), road: mod(d, 64), foreground: mod(d * 1.5, 192) };
     }
     function inspect() {
       return { mounted: state.mounted, paused: state.paused, reducedMotion: state.reducedMotion, hidden: state.hidden, running: state.mounted && state.raf !== null, elapsed: state.elapsed, distance: state.distance, frame: animationFrame(), speed: speed(), direction: direction(), theme: theme(), width: state.width, height: state.height, nativeWidth: WIDTH, nativeHeight: HEIGHT, loop: LOOP, offsets: layerOffsets() };
@@ -88,7 +88,7 @@
       rect(ctx, 0, 176, WIDTH, 4, c.mintDark);
     }
     function vehicle(ctx, c) {
-      const x = 160, bob = state.elapsed > 0 && [0, 0, -1, 0][Math.floor(state.elapsed * 6) % 4], y = 155 + (bob || 0);
+      const x = 160, bob = state.distance > 0 && [0, 0, -1, 0][Math.floor(state.distance / 16) % 4], y = 155 + (bob || 0);
       rect(ctx, x - 53, 153, 106, 3, c.roadShade); rect(ctx, x - 47, 156, 95, 1, c.roadShade);
       ctx.save();
       if (direction() === 'left') { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
