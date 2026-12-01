@@ -1,24 +1,43 @@
-PULSE//CASE PIXEL ART
+PULSE//CASE V15 — ONE PIXEL ART SYSTEM
 
-Generated with the built-in image-generation tool using the user-provided
-medical pixel-art strip as a style reference. New original sprite artwork.
-Transparent PNG: 1774 x 887. Four columns, two rows; cells are addressed using
-normalized image coordinates so no resampling of the source is required.
+The active artwork is defined in ../pixel-art.js. Characters, patients, clinical
+equipment and interface icons use the same integer-pixel primitives. There are
+no external artwork downloads or alternate fallback sprites in the active art
+system. The earlier generated sprite atlas is an archived V13 asset and is no
+longer the source of scene or interface artwork.
 
-Atlas order, left to right:
-Top: paramedic front, paramedic back, Mara, patient and stretcher.
-Bottom: ambulance, monitor cart, equipment trolley, plant.
+VISUAL RULES
+- One native pixel grid for people, props, outlines and scene furniture.
+- One dark navy pixel around the silhouette; flat two-tone shading.
+- Cream and mint interiors, navy lead uniform, mint assessment uniform, blue
+  airway uniform and coral treatment uniform.
+- Every clinician uses the same 20 x 31 pixel proportions and walking poses.
+- The patient is rendered on a 58 x 48 pixel examination bed. Adult, child and
+  infant figures use the same bed and palette without inventing clinical signs.
+- Isometric shapes are filled with integer scanlines; no smoothed vector edge,
+  gradients, high-resolution sprite crop or independently scaled character art.
+- Scenes upscale native pixels with nearest-neighbor rendering. UI SVGs use
+  shape-rendering="crispEdges" and the same source drawing commands.
+- No ambulance prop. Clinical space has a fixed patient bed and care stations.
 
-The room's floor, walls and fixtures are code-native canvas geometry. Character
-movement, depth sorting, route indicators and labels are runtime presentation.
+API
+PulsePixel.palette: frozen shared color vocabulary.
+PulsePixel.uniforms: lead, assessment, airway and treatment role colors.
+PulsePixel.drawPerson(ctx, x, y, {role, scale, back, walking, frame}).
+PulsePixel.drawPatient(ctx, x, y, {variant: 'adult'|'child'|'infant', scale}).
+PulsePixel.drawProp(ctx, name, x, y, {scale, live}).
+PulsePixel.icon(name): safe standalone inline SVG using the same pixel shapes.
 
-FINAL GENERATION PROMPT
+All x/y positions use the bottom-center anchor. Scale is an integer of at least
+one. Person dimensions are 20 x 31 pixels; the patient-bed unit is 58 x 48.
+Props include monitor, cart/equipment/care, plant, radio, chart/handoff/results,
+tests, cabinet and desk/dispatch. Icons also include each team role and team.
 
-Use case: stylized-concept
-Asset type: production pixel-art sprite atlas for a 2.5D medical simulation web game.
-Input image: style reference ONLY. Create original matching assets with the cute compact large-headed medical characters, square pixels, heavy dark navy outlines, restrained soft pastel colors seen in the reference.
-Primary request: one transparent sprite atlas, wide 2:1 canvas, EXACTLY four equal columns and two equal rows (eight equal square cells), with one complete isolated sprite centered in each cell, generous transparent padding, no sprite crosses its cell boundary.
-Top row left to right: (1) front-facing brown-haired paramedic in navy blue uniform with pale reflective stripe and a small coral medical bag; (2) the exact same paramedic viewed from behind, navy uniform, brown hair; (3) front-facing bedside assistant in mint green scrubs, dark curly hair and warm brown skin; (4) patient reclined on a pale blue wheeled stretcher with cream pillow, mint blanket, brown hair, seen from an isometric three-quarter angle.
-Bottom row left to right: (5) cute boxy white ambulance with coral stripe and cyan windows, isometric three-quarter view, no words; (6) standalone bedside monitor on a rolling navy-and-cream cart, dark screen with tiny mint signal; (7) cream medical supply trolley with coral med kit, small mint oxygen cylinder and drawers, isometric; (8) small leafy houseplant in a coral clay pot.
-Style: authentic crisp low-resolution pixel art as if each sprite was drawn on a 48x48 to 64x64 pixel grid and enlarged using nearest-neighbor; hard stair-step edges, single dark pixel outline, limited flat colors, simple two-tone shading. Front/back characters have same scale/proportions. Equipment is coherent with characters. NO smooth vector edges, no gradients, no 3D rendering.
-All pixels outside the eight sprites fully transparent. No floor tiles, no ground shadow, no labels, no text, no gridlines, no watermarks. Place every sprite on the same vertical center of its own cell and keep all parts within the central 80% of that cell.
+Monitor artwork is an equipment symbol. It does not encode numbers, an ECG
+rhythm or a clinical interpretation. Its optional live mark indicates connection
+only; the clinical monitor panel remains the source of measured information.
+
+PROVENANCE
+Original code-native shapes authored for this game. The user's medical pixel-art
+reference informed proportions and a restrained palette; it is not embedded or
+copied as a production sprite. Runtime art and UI icons share one implementation.

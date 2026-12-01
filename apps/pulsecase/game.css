@@ -43,7 +43,7 @@ body.case-active{--ink:#2c3949;--muted:#64756f;--dim:#64756f;--mint:#2d7c65;--re
 .world-vitals.is-live{border-color:#69957b}
 .world-vitals.is-live b{color:#297552}
 .world-relay{display:flex;align-items:center;gap:5px;width:276px;min-height:66px;padding:5px 11px 5px 3px;border:2px solid #a9b7a3;background:#fffaf0f2;border-radius:3px;box-shadow:3px 3px 0 #b8c6b055;text-align:left;color:#43594c}
-.world-relay>.game-sprite-icon{width:52px;height:52px;flex-shrink:0}
+.world-relay>.game-sprite-icon{width:64px;height:64px;flex-shrink:0}
 .world-relay>span:not(.game-sprite-icon){display:block;min-width:0;flex:1}
 .world-relay small{display:block;font:700 9px/1.3 ui-monospace,monospace;color:#7d8972;letter-spacing:.05em}
 .world-relay b{display:block;font-size:13px;line-height:1.25;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -71,8 +71,18 @@ body.case-active{--ink:#2c3949;--muted:#64756f;--dim:#64756f;--mint:#2d7c65;--re
 .game-actionbar>button{display:flex;position:relative;align-items:center;justify-content:center;gap:5px;padding:4px 15px;min-width:103px;border:1px solid transparent;background:transparent;border-radius:3px;color:#586e53;font-size:13px;font-weight:750}
 .game-actionbar>button:hover{background:#eef0e1;border-color:#bfceb2}
 .game-actionbar>button:active{background:#dae5ca}
-.game-sprite-icon{display:block;background-image:url('assets/pixel-atlas.png');background-size:400% 200%;background-repeat:no-repeat;width:41px;height:41px;image-rendering:pixelated;image-rendering:crisp-edges;flex-shrink:0}
-.game-sprite-patient{background-position:100% 0}.game-sprite-monitor{background-position:33.333333% 100%}.game-sprite-equipment{background-position:66.666667% 100%}.game-sprite-mara{background-position:66.666667% 0}.game-sprite-handoff{background-position:0 100%}
+.game-sprite-icon{display:block;width:32px;height:32px;image-rendering:pixelated;flex-shrink:0}.game-sprite-icon>svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.team-roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px;background:#192f37;border-bottom:1px solid #47625c}
+.team-member{min-width:0;padding:10px 8px;background:#233c43;border:1px solid #4b6967;border-top:3px solid #79a995;border-radius:2px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;color:#e9eee2}
+.team-member[data-role="airway"]{border-top-color:#7da8c2}.team-member[data-role="treatment"]{border-top-color:#d99488}
+.team-member.is-working{background:#2b4f4b;border-color:#91c3a5}.team-member.needs-answer{background:#594c30;border-color:#dfbd75}
+.team-role-icon{display:block;width:64px;height:64px;flex-shrink:0}.team-role-icon>svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.team-member-role{display:block;font-size:14px;line-height:1.35;font-weight:750;color:#f4f1e3;overflow-wrap:break-word}
+.team-member-state{display:block;font-size:12px;line-height:1.45;color:#b6ccc0;margin-top:4px}
+.team-member.needs-answer .team-member-state{color:#f2d79c}.team-member.is-working .team-member-state{color:#c7e9ca}
+.team-queue-role{display:block;font:650 12px/1.45 ui-monospace,monospace;color:#aed2c3;margin-top:3px}
+.game-drawer .team-description{font-size:14px;line-height:1.6;color:#bdd1c6;padding:0 15px 14px;margin:0;background:#192f37}
+@media(max-width:430px){.team-roster{gap:6px;padding:10px}.team-member{padding:8px 6px}.team-role-icon{width:32px;height:32px}.team-member-role{font-size:13px}.team-member-state{font-size:12px}}
 .game-file-icon{display:grid;place-items:center;width:28px;height:34px;margin:3px 6px;background:#f4e5b8;border:2px solid #8f8e67;border-radius:1px;box-shadow:2px 2px 0 #d3caaa;color:#829275;font:700 28px/1 ui-monospace,monospace}
 #world-results-count:empty{display:none}#world-results-count{display:inline-block;font-size:10px;background:#729277;color:#fffaf0;padding:1px 5px;border-radius:2px}
 .game-reply-dot{position:absolute;top:8px;right:10px;width:8px;height:8px;background:#cd9146;box-shadow:1px 1px 0 #885b25}.game-reply-dot[hidden]{display:none}
@@ -170,7 +180,7 @@ body.case-active .modal .btn{min-height:44px;font-size:14px}
   .game-patient-bar{padding:11px 16px;min-height:80px}.game-patient-copy{column-gap:11px}.game-patient-copy h1{font-size:19px}.game-patient-copy p{font-size:12px}
   .game-case-tag{font-size:9px;max-width:80px;padding:5px 7px}.game-patient-state{grid-template-columns:105px;gap:3px;font-size:12px}.game-patient-state button{grid-column:1}.game-reserve{display:none}
   .game-stage-top{left:12px;right:12px;gap:10px;top:10px}.world-vitals{gap:12px;padding:8px 10px;min-height:59px}.world-vitals b{font-size:16px}.world-vitals-title{font-size:10px;padding-right:5px}
-  .world-relay{width:228px;min-height:59px}.world-relay>.game-sprite-icon{width:46px;height:46px}.world-relay b{font-size:12px}.world-relay>span>span{font-size:9px}.world-relay small{font-size:8px}
+  .world-relay{width:228px;min-height:59px}.world-relay>.game-sprite-icon{width:32px;height:32px}.world-relay b{font-size:12px}.world-relay>span>span{font-size:9px}.world-relay small{font-size:8px}
   .game-actionbar{padding:6px 10px;min-height:73px;gap:2px}.game-actionbar-label{display:none}.game-actionbar>button{flex:1;min-width:0;padding:4px 10px;gap:3px;font-size:12px}
   .game-sprite-icon{width:37px;height:37px}.game-location{top:82px;font-size:9px;left:15px}
   .game-world-controls{left:15px;right:15px;bottom:10px}.game-walk-tip{font-size:12px;max-width:320px;padding:7px 9px}.game-walk-tip small{font-size:9px}
@@ -187,7 +197,7 @@ body.case-active .modal .btn{min-height:44px;font-size:14px}
   .game-location{display:none}.game-world-controls{left:9px;right:9px;bottom:8px;gap:8px}.game-dpad{width:111px;height:111px;grid-template-columns:repeat(3,37px);grid-template-rows:repeat(3,37px)}.game-dpad button{min-height:37px;font-size:15px}
   .game-walk-tip{position:absolute;bottom:115px;left:0;right:0;margin:0 auto;max-width:85%;font-size:11px;padding:5px 9px;pointer-events:none}.game-walk-tip small{display:none}
   .game-interact{min-width:119px;min-height:52px;margin-bottom:5px;font-size:12px}.game-interact-key{width:25px;height:25px}
-  .game-actionbar{min-height:69px;padding:5px 5px;gap:0}.game-actionbar>button{flex-direction:column;gap:0;font-size:10px;padding:2px 4px}.game-sprite-icon{width:34px;height:34px}.game-file-icon{height:26px;width:21px;font-size:22px;margin:4px 0}
+  .game-actionbar{min-height:69px;padding:5px 5px;gap:0}.game-actionbar>button{flex-direction:column;gap:0;font-size:10px;padding:2px 4px}.game-sprite-icon{width:32px;height:32px}.game-file-icon{height:26px;width:21px;font-size:22px;margin:4px 0}
   .game-footer{font-size:7px;justify-content:center;padding:4px 8px calc(4px + env(safe-area-inset-bottom))}.game-footer>span:last-child{display:none}
   .game-drawer{top:0;right:0;bottom:0;width:100%;max-width:100%;border:0;border-top:2px solid #546c5a;border-radius:0;box-shadow:none}.game-drawer-header{min-height:62px;padding:9px 13px}.game-drawer-header h2{font-size:20px}.game-close{height:41px;width:41px}
   .game-drawer .desk-body{padding:12px}.game-drawer .tabs .tab{min-width:49px;font-size:10px;min-height:45px}.game-drawer .desk-statusbar{padding:8px;gap:5px}.game-drawer .desk-stat small{font-size:9px}.game-drawer .desk-stat b{font-size:11px}
@@ -196,8 +206,8 @@ body.case-active .modal .btn{min-height:44px;font-size:14px}
 }
 @media(max-height:650px) and (min-width:601px){
   .game-header{height:54px;min-height:54px;padding-top:5px;padding-bottom:5px}.game-wordmark small{display:none}.game-patient-bar{min-height:61px;padding-top:7px;padding-bottom:7px}.game-patient-copy h1{font-size:17px}.game-patient-copy p{font-size:11px}
-  .game-actionbar{min-height:60px;padding-top:3px;padding-bottom:3px}.game-actionbar .game-sprite-icon{width:34px;height:34px}.game-footer{padding-top:2px;padding-bottom:2px}
-  .game-stage-top{top:8px}.world-vitals{min-height:48px;padding-top:5px;padding-bottom:5px}.world-relay{min-height:48px}.world-relay>.game-sprite-icon{width:36px;height:36px}.world-relay>span>span{display:none}.game-location{display:none}
+  .game-actionbar{min-height:60px;padding-top:3px;padding-bottom:3px}.game-actionbar .game-sprite-icon{width:32px;height:32px}.game-footer{padding-top:2px;padding-bottom:2px}
+  .game-stage-top{top:8px}.world-vitals{min-height:48px;padding-top:5px;padding-bottom:5px}.world-relay{min-height:48px}.world-relay>.game-sprite-icon{width:32px;height:32px}.world-relay>span>span{display:none}.game-location{display:none}
   .game-dpad{width:105px;height:105px;grid-template-columns:repeat(3,35px);grid-template-rows:repeat(3,35px)}.game-dpad button{min-height:35px}.game-walk-tip{font-size:11px}.game-walk-tip small{display:none}.game-world-controls{bottom:8px}
 }
 /* Directional controls stay finger-sized even on a compact screen. */
@@ -214,3 +224,7 @@ body.case-active .modal .btn{min-height:44px;font-size:14px}
 .direction-right .game-dpad-arrow{transform:rotate(90deg)}
 .direction-down .game-dpad-arrow{transform:rotate(180deg)}
 .game-drawer .register-help{font-size:13px;line-height:1.55}
+
+.team-member small{display:block;font-size:12px;line-height:1.5;color:#9bb6aa;margin-top:5px}.world-relay{width:312px}.world-relay b{font-size:13px}
+@media(max-width:1000px){.world-relay{width:260px}}
+@media(max-width:700px){.world-relay{width:auto}.world-relay>.game-sprite-icon{width:32px;height:32px}}

@@ -27,6 +27,7 @@ function runtime(reduced = false) {
     tick() { clinicalCalls += 1; },
     advance() { clinicalCalls += 1; }
   };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'pixel-art.js'), 'utf8'), sandbox);
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'dispatch-scene.js'), 'utf8'), sandbox);
   function canvas(width = 600, height = 520) {
     const rect = { width, height };

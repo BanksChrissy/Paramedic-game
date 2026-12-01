@@ -37,7 +37,7 @@ function runtime() {
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   require('./load-cases.cjs').loadCases(context);
-  for (const filename of ['game.js', 'dispatch-notes.js', 'dispatch.js']) {
+  for (const filename of ['pixel-art.js', 'game.js', 'dispatch-notes.js', 'dispatch.js']) {
     vm.runInContext(fs.readFileSync(path.join(appDir, filename), 'utf8'), context, { filename });
   }
   vm.runInContext(fs.readFileSync(path.join(appDir, 'app.js'), 'utf8') + `

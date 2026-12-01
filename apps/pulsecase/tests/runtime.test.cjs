@@ -30,7 +30,7 @@ function runtime() {
       // Clinical-engine tests start after the separately tested dispatch briefing.
       startCase: beginScenario, queueCommand, applyAction, advance, repeatTest, openTest,
       goalDone, treatmentMatches, criticalProgress, studyObjectiveSummary,
-      changeTrapPressure, labTable, mainCase, room, exam, orders, care, debrief, finish,
+      changeTrapPressure, tick, labTable, mainCase, room, exam, orders, care, debrief, finish,
       state:()=>g, cases:CASES, treatments:TREAT, tests:TESTS, assessments:ASSESS,
       vitalDisplay, testModeled, ecgModeled, monitorSignal, registerPanel,
       setMode:value=>{mode=value}, setTime:value=>{g.time=value},
@@ -289,7 +289,7 @@ test('a stable injury remains stable without an arbitrary collapse countdown', (
   assert.equal(a.state().performed.includes('iv'), false);
 });
 
-test('pause stops progression, collection, and treatment; Study and Rush consequences remain distinct', () => {
+test('pause stops clinical work, while Study and Challenge keep their pace without personal injury events', () => {
   const a = runtime(); a.startCase('c5'); a.state().paused = true;
   const before = JSON.stringify(a.state());
   a.advance(120); a.queueCommand('assess', 'neuro'); a.act('iv'); a.repeatTest('glucose');
@@ -297,8 +297,12 @@ test('pause stops progression, collection, and treatment; Study and Rush consequ
   a.state().paused = false; a.changeTrapPressure(100, 'test');
   assert.equal(a.state().trap.stage, 0);
   a.setMode('rush'); a.startCase('c5'); a.changeTrapPressure(50, 'test');
-  assert.equal(a.state().trap.stage, 2);
-  assert.equal(a.state().trap.hold, true);
+  assert.equal(a.state().trap.stage, 0);
+  assert.equal(a.state().trap.hold, false);
+  a.setMode('study'); a.startCase('c18'); a.tick(100);
+  const studyTime = a.state().time;
+  a.setMode('rush'); a.startCase('c18'); a.tick(100);
+  assert.ok(Math.abs(a.state().time / studyTime - 2.2 / .85) < 1e-10);
 });
 
 test('each completed encounter records progress once and replay starts a separate encounter', () => {

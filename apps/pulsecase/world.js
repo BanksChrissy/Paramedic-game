@@ -2,31 +2,35 @@
  * The scene owns presentation and movement only. Clinical state stays in app.js. */
 (function () {
   'use strict';
-  const COLS = 14, ROWS = 10, HALF_W = 32, HALF_H = 16;
-  const PALETTE = {
-    ink: '#293d4c', inkSoft: '#607780', paper: '#fff7ef', cream: '#efeade',
-    mint: '#cae0d4', mintLight: '#e0eee2', mintDark: '#8eafa4', teal: '#447f7a',
-    pink: '#efc5bd', blue: '#9dbbc8', navy: '#385875', gold: '#e9be6b'
-  };
+  const COLS = 14, ROWS = 10, HALF_W = 12, HALF_H = 6;
+  const PALETTE = window.PulsePixel?.palette || { ink: '#293d4c', paper: '#fff7e9', cream: '#ece9d7', mint: '#a8cbbb', mintLight: '#d7e7d0', mintDark: '#739787', teal: '#447f79', coral: '#d99488', blue: '#7da8c2', navy: '#3e627d', gold: '#dfbc70', floor: '#d6e2ce', floorLight: '#e4ead7', shadow: '#a7bdae', metal: '#b2c9c7', metalShade: '#7e9b9f' };
   const STATIONS = [
-    { id: 'patient', title: 'Patient', hint: 'Assess your patient', x: 8, y: 5.15, approach: { x: 7, y: 6 }, slot: 3, size: 144 },
-    { id: 'monitor', title: 'Monitor', hint: 'Open the bedside monitor', x: 5.45, y: 5.6, approach: { x: 5, y: 6 }, slot: 5, size: 96 },
-    { id: 'equipment', title: 'Equipment', hint: 'Open tests and care', x: 11.35, y: 2.9, approach: { x: 11, y: 3 }, slot: 6, size: 110 },
-    { id: 'mara', title: 'Mara', hint: 'Talk to your bedside partner', x: 10.5, y: 5.5, approach: { x: 10, y: 6 }, slot: 2, size: 92 },
-    { id: 'handoff', title: 'Handoff', hint: 'Prepare your patient handoff', x: 2.5, y: 6.4, approach: { x: 2, y: 6 }, slot: -1, size: 64 }
+    { id: 'patient', title: 'Patient', hint: 'Assess your patient', x: 7.65, y: 5.5, approach: { x: 6, y: 6 }, width: 58, height: 41 },
+    { id: 'monitor', title: 'Monitor', hint: 'Open the bedside monitor', x: 4.7, y: 4.8, approach: { x: 4, y: 5 }, width: 24, height: 34 },
+    { id: 'equipment', title: 'Care', hint: 'Open tests and care', x: 11.5, y: 3.8, approach: { x: 11, y: 4 }, width: 30, height: 32 },
+    { id: 'team', title: 'Team', hint: 'Coordinate your clinical team', x: 10.5, y: 6.7, approach: { x: 9, y: 6 }, width: 24, height: 31 },
+    { id: 'handoff', title: 'Chart', hint: 'Prepare your patient handoff', x: 2.6, y: 3.8, approach: { x: 2, y: 4 }, width: 44, height: 33 }
+  ];
+  const TEAM = [
+    { role: 'airway', x: 8.5, y: 2.7 },
+    { role: 'treatment', x: 10.5, y: 4.5 },
+    { role: 'assessment', x: 10.5, y: 6.7 }
   ];
   const BLOCKS = new Set();
   function blockRect(x, y, w, h) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) BLOCKS.add(i + ',' + j); }
-  blockRect(1, 1, 4, 4); // Parked ambulance.
-  blockRect(7, 4, 2, 2); // Stretcher.
-  blockRect(5, 5, 1, 1); // Monitor.
-  blockRect(11, 2, 1, 1); // Supply cart.
-  blockRect(10, 5, 1, 1); // Partner.
-  blockRect(12, 0, 1, 2); // Corner plant.
+  blockRect(6, 4, 3, 2); // Standard patient bed.
+  blockRect(4, 4, 1, 1); // Bedside monitor.
+  blockRect(11, 3, 1, 1); // Treatment cart.
+  blockRect(8, 2, 1, 1); // Airway clinician.
+  blockRect(10, 4, 1, 1); // Treatment clinician.
+  blockRect(10, 6, 1, 1); // Assessment clinician.
+  blockRect(1, 2, 3, 2); // Chart workstation.
+  blockRect(8, 0, 5, 1); // Rear cabinets.
+  blockRect(2, 0, 3, 1); // Handwashing counter.
+  blockRect(12, 1, 1, 1); // Corner plant.
   blockRect(0, 8, 1, 1); // Entry plant.
-  blockRect(8, 0, 4, 1); // Built-in cabinets.
 
-  let live = null, saved = null, asset = null, assetStatus = 'idle';
+  let live = null, saved = null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const key = (x, y) => x + ',' + y;
   const point = (x, y, z = 0) => ({ x: (x - y) * HALF_W, y: (x + y) * HALF_H - z });
@@ -68,13 +72,6 @@
       current = came.get(key(current.x, current.y));
     }
     return route;
-  }
-  function loadAsset() {
-    if (assetStatus !== 'idle' || typeof Image === 'undefined') return;
-    assetStatus = 'loading'; asset = new Image();
-    asset.onload = () => { assetStatus = 'ready'; };
-    asset.onerror = () => { assetStatus = 'fallback'; };
-    asset.src = 'assets/pixel-atlas.png?v=13';
   }
   function focusedField() {
     const e = typeof document !== 'undefined' ? document.activeElement : null;
@@ -177,181 +174,159 @@
     inform(false);
   }
 
-  function poly(ctx, vertices, fill, stroke, width = 1) {
-    ctx.beginPath(); vertices.forEach((p, i) => i ? ctx.lineTo(Math.round(p.x), Math.round(p.y)) : ctx.moveTo(Math.round(p.x), Math.round(p.y))); ctx.closePath();
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  // Every surface is rasterized on the same native pixel grid as the people.
+  // An integer scanline fill and Bresenham outlines avoid antialiased room edges.
+  function line(ctx, a, b, color) {
+    let x = Math.round(a.x), y = Math.round(a.y);
+    const tx = Math.round(b.x), ty = Math.round(b.y), dx = Math.abs(tx - x), dy = -Math.abs(ty - y);
+    const sx = x < tx ? 1 : -1, sy = y < ty ? 1 : -1;
+    let err = dx + dy;
+    ctx.fillStyle = color;
+    for (;;) {
+      ctx.fillRect(x, y, 1, 1); if (x === tx && y === ty) break;
+      const e = 2 * err; if (e >= dy) { err += dy; x += sx; } if (e <= dx) { err += dx; y += sy; }
+    }
   }
-  function tile(ctx, x, y, fill, line = '#b6c9bf', inset = 0) {
-    poly(ctx, [point(x + inset, y + inset), point(x + 1 - inset, y + inset), point(x + 1 - inset, y + 1 - inset), point(x + inset, y + 1 - inset)], fill, line);
+  function poly(ctx, vertices, fill, stroke) {
+    const v = vertices.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+    if (fill) {
+      ctx.fillStyle = fill;
+      const lo = Math.min(...v.map(p => p.y)), hi = Math.max(...v.map(p => p.y));
+      for (let y = lo; y < hi; y++) {
+        const edges = [], scan = y + .5;
+        for (let i = 0; i < v.length; i++) {
+          const a = v[i], b = v[(i + 1) % v.length];
+          if ((a.y <= scan && b.y > scan) || (b.y <= scan && a.y > scan)) edges.push(a.x + (scan - a.y) * (b.x - a.x) / (b.y - a.y));
+        }
+        edges.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < edges.length; i += 2) { const x = Math.ceil(edges[i] - .5); ctx.fillRect(x, y, Math.ceil(edges[i + 1] - .5) - x, 1); }
+      }
+    }
+    if (stroke) v.forEach((a, i) => line(ctx, a, v[(i + 1) % v.length], stroke));
   }
-  function box(ctx, x, y, width, depth, height, top, left, right) {
-    const a = point(x, y, height), b = point(x + width, y, height), c = point(x + width, y + depth, height), d = point(x, y + depth, height);
-    poly(ctx, [d, c, point(x + width, y + depth), point(x, y + depth)], left, PALETTE.ink, 1.5);
-    poly(ctx, [b, c, point(x + width, y + depth), point(x + width, y)], right, PALETTE.ink, 1.5);
-    poly(ctx, [a, b, c, d], top, PALETTE.ink, 1.5);
+  function surface(ctx, x, y, w, d, z, fill, stroke) {
+    poly(ctx, [point(x, y, z), point(x + w, y, z), point(x + w, y + d, z), point(x, y + d, z)], fill, stroke);
   }
-  function shadow(ctx, x, y, width, height = width * .29) {
-    ctx.fillStyle = '#35575b25'; ctx.beginPath(); ctx.ellipse(x, y, width / 2, height / 2, 0, 0, Math.PI * 2); ctx.fill();
+  function box(ctx, x, y, w, d, h, top, left, right) {
+    poly(ctx, [point(x, y + d, h), point(x + w, y + d, h), point(x + w, y + d), point(x, y + d)], left, PALETTE.ink);
+    poly(ctx, [point(x + w, y, h), point(x + w, y + d, h), point(x + w, y + d), point(x + w, y)], right, PALETTE.ink);
+    surface(ctx, x, y, w, d, h, top, PALETTE.ink);
   }
-  function art(ctx, slot, x, y, size, offset = 0) {
-    if (assetStatus !== 'ready' || !asset?.naturalWidth) return false;
-    const w = asset.naturalWidth / 4, h = asset.naturalHeight / 2;
-    ctx.drawImage(asset, (slot % 4) * w, Math.floor(slot / 4) * h, w, h, Math.round(x - size / 2), Math.round(y - size + offset), Math.round(size), Math.round(size));
-    return true;
+  function shadow(ctx, x, y, w) {
+    poly(ctx, [{ x: x - w / 2, y }, { x, y: y - w / 7 }, { x: x + w / 2, y }, { x, y: y + w / 7 }], PALETTE.shadow);
   }
-  function cross(ctx, x, y, size, color = '#fff8ef') {
-    ctx.fillStyle = color; ctx.fillRect(Math.round(x - size / 6), Math.round(y - size / 2), Math.round(size / 3), Math.round(size)); ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 6), Math.round(size), Math.round(size / 3));
-  }
-  function fallbackPerson(ctx, x, y, color, back, walk, scale = 1) {
-    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(scale, scale);
-    const bob = walk ? Math.round(Math.sin((live?.state.animation || 0) * 15)) : 0;
-    ctx.translate(0, bob); ctx.fillStyle = PALETTE.ink;
-    ctx.fillRect(-14, -49, 28, 27); ctx.fillRect(-17, -42, 34, 14); ctx.fillRect(-11, -24, 22, 21); ctx.fillRect(-17, -21, 34, 13);
-    ctx.fillStyle = '#e5a58c'; ctx.fillRect(-10, -44, 20, 19); ctx.fillRect(-14, -38, 28, 10);
-    ctx.fillStyle = '#935849'; ctx.fillRect(-10, -47, 20, 8); ctx.fillRect(-13, -42, 6, 9); if (back) ctx.fillRect(-11, -40, 22, 13);
-    if (!back) { ctx.fillStyle = PALETTE.ink; ctx.fillRect(-7, -36, 3, 4); ctx.fillRect(5, -36, 3, 4); ctx.fillStyle = '#c67970'; ctx.fillRect(-2, -29, 5, 2); }
-    ctx.fillStyle = color; ctx.fillRect(-8, -23, 16, 16); ctx.fillRect(-14, -20, 6, 9); ctx.fillRect(8, -20, 6, 9);
-    ctx.fillStyle = '#c3d6dc'; ctx.fillRect(-8, -17, 16, 3); ctx.fillRect(-3, -23, 6, 4);
-    ctx.fillStyle = PALETTE.ink; ctx.fillRect(-10, -8, 8, 8 + (walk ? bob : 0)); ctx.fillRect(3, -8, 8, 8 - (walk ? bob : 0)); ctx.restore();
-  }
+  function prop(ctx, name, x, y, options = {}) { window.PulsePixel?.drawProp(ctx, name, Math.round(x), Math.round(y), options); }
+  function person(ctx, role, x, y, options = {}) { window.PulsePixel?.drawPerson(ctx, Math.round(x), Math.round(y), { role, ...options }); }
   function drawWalls(ctx) {
-    const h = 87;
-    poly(ctx, [point(0, 0), point(COLS, 0), point(COLS, 0, h), point(0, 0, h)], '#b7d4c8', '#6d8b83', 2);
-    poly(ctx, [point(0, 0), point(0, ROWS), point(0, ROWS, h), point(0, 0, h)], '#dce5d8', '#6d8b83', 2);
-    poly(ctx, [point(0, 0, h), point(COLS, 0, h), point(COLS, -.18, h + 6), point(-.18, -.18, h + 6), point(-.18, ROWS, h + 6), point(0, ROWS, h)], '#f9f0e2', '#6d8b83', 1);
-    poly(ctx, [point(0, 0, 9), point(COLS, 0, 9), point(COLS, 0), point(0, 0)], '#7eaaa0');
-    poly(ctx, [point(0, 0, 9), point(0, ROWS, 9), point(0, ROWS), point(0, 0)], '#9cb9ad');
-    // Skylight-style windows use the same wall plane as the room.
-    for (const [x1, x2] of [[1.4, 4.7], [5.4, 7.6], [9.1, 12.5]]) {
-      poly(ctx, [point(x1, 0, 74), point(x2, 0, 74), point(x2, 0, 28), point(x1, 0, 28)], '#6d929a', PALETTE.ink, 2);
-      poly(ctx, [point(x1 + .1, 0, 71), point(x2 - .1, 0, 71), point(x2 - .1, 0, 31), point(x1 + .1, 0, 31)], '#c3e0dd');
-      poly(ctx, [point(x1 + .1, 0, 71), point(x2 - .1, 0, 71), point(x2 - .1, 0, 55), point(x1 + .1, 0, 55)], '#e7f2df');
-      const mid = (x1 + x2) / 2; poly(ctx, [point(mid - .04, 0, 72), point(mid + .04, 0, 72), point(mid + .04, 0, 30), point(mid - .04, 0, 30)], '#faf6e8');
-      poly(ctx, [point(x1 - .08, 0, 27), point(x2 + .08, 0, 27), point(x2 + .08, .15, 25), point(x1 - .08, .15, 25)], '#fbf4df', '#819f95');
-    }
-    // Garage door on the left wall.
-    const y1 = 1.25, y2 = 5.45;
-    poly(ctx, [point(0, y1), point(0, y2), point(0, y2, 70), point(0, y1, 70)], '#8babb8', PALETTE.ink, 2);
-    for (let z = 10; z <= 60; z += 10) {
-      const a = point(0, y1, z), b = point(0, y2, z); ctx.strokeStyle = '#abc6ce'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-    // A wall clock and bulletin board add scale without visual clutter.
-    const clock = point(0, 7.3, 57); ctx.fillStyle = PALETTE.ink; ctx.fillRect(clock.x - 12, clock.y - 12, 24, 24); ctx.fillStyle = PALETTE.paper; ctx.fillRect(clock.x - 9, clock.y - 9, 18, 18); ctx.fillStyle = '#72928b'; ctx.fillRect(clock.x - 1, clock.y - 7, 2, 8); ctx.fillRect(clock.x - 1, clock.y - 1, 7, 2);
-    const sign = point(13.4, 0, 55); ctx.fillStyle = '#f1efe1'; ctx.fillRect(sign.x - 13, sign.y - 14, 26, 26); cross(ctx, sign.x, sign.y - 1, 16, '#d78e83');
+    const h = 43;
+    poly(ctx, [point(0, 0), point(COLS, 0), point(COLS, 0, h), point(0, 0, h)], PALETTE.mint, PALETTE.ink);
+    poly(ctx, [point(0, 0), point(0, ROWS), point(0, ROWS, h), point(0, 0, h)], PALETTE.mintLight, PALETTE.ink);
+    poly(ctx, [point(0, 0, h), point(COLS, 0, h), point(COLS, -.17, h + 3), point(-.17, -.17, h + 3), point(-.17, ROWS, h + 3), point(0, ROWS, h)], PALETTE.paper, PALETTE.ink);
+    // A normal clinical-room door, handwashing area and rear observation window.
+    poly(ctx, [point(0, 1.1), point(0, 3.4), point(0, 3.4, 36), point(0, 1.1, 36)], PALETTE.mint, PALETTE.ink);
+    poly(ctx, [point(0, 1.4, 31), point(0, 2.6, 31), point(0, 2.6, 20), point(0, 1.4, 20)], PALETTE.paper, PALETTE.mintDark);
+    const handle = point(0, 3.05, 17); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(handle.x), Math.round(handle.y), 3, 1);
+    poly(ctx, [point(1.2, 0, 36), point(4.5, 0, 36), point(4.5, 0, 15), point(1.2, 0, 15)], PALETTE.metalShade, PALETTE.ink);
+    poly(ctx, [point(1.35, 0, 34), point(4.35, 0, 34), point(4.35, 0, 17), point(1.35, 0, 17)], PALETTE.metal);
+    line(ctx, point(2.8, 0, 35), point(2.8, 0, 16), PALETTE.paper);
+    line(ctx, point(1.3, 0, 26), point(4.4, 0, 26), PALETTE.paper);
+    // Service rail is equipment, not an indication of connected treatment.
+    poly(ctx, [point(5.5, 0, 29), point(9.5, 0, 29), point(9.5, 0, 18), point(5.5, 0, 18)], PALETTE.paper, PALETTE.mintDark);
+    for (const [x, color] of [[6.2, PALETTE.teal], [7.5, PALETTE.coral], [8.8, PALETTE.blue]]) { const p = point(x, 0, 23); ctx.fillStyle = color; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
+    const clock = point(0, 6.3, 31);
+    ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(clock.x) - 6, Math.round(clock.y) - 6, 13, 13);
+    ctx.fillStyle = PALETTE.paper; ctx.fillRect(Math.round(clock.x) - 5, Math.round(clock.y) - 5, 11, 11);
+    ctx.fillStyle = PALETTE.mintDark; ctx.fillRect(Math.round(clock.x), Math.round(clock.y) - 3, 1, 4); ctx.fillRect(Math.round(clock.x), Math.round(clock.y), 4, 1);
   }
   function drawFloor(ctx) {
-    // Floating cutaway foundation, then tiles and taped-off parking bay.
-    poly(ctx, [point(0, ROWS), point(COLS, ROWS), point(COLS, 0), point(COLS, 0, -14), point(COLS, ROWS, -14), point(0, ROWS, -14)], '#87a198', '#5f7d75', 2);
-    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      const garage = x < 5, clinical = x >= 6 && y >= 2 && y <= 7;
-      tile(ctx, x, y, garage ? ((x + y) % 2 ? '#b8c9ca' : '#c3d2d1') : clinical ? ((x + y) % 2 ? '#d9e6d9' : '#d2e0d3') : ((x + y) % 2 ? '#eee9dc' : '#e5e5d8'), garage ? '#a4b9bc' : '#bed0c1');
-    }
-    for (let y = 0; y < ROWS; y++) {
-      poly(ctx, [point(4.85, y + .12), point(5, y + .12), point(5, y + .7), point(4.85, y + .7)], '#f1d49a');
-    }
-    for (let x = 1; x < 5; x++) poly(ctx, [point(x + .1, 5.2), point(x + .7, 5.2), point(x + .7, 5.32), point(x + .1, 5.32)], '#f4edda');
-    // Quiet runner at the entry and a handoff marker near the ambulance.
-    poly(ctx, [point(4.9, 8.6), point(8, 8.6), point(8, 9.55), point(4.9, 9.55)], '#97b8af', '#73998f', 1);
-    for (let x = 5.15; x < 7.8; x += .3) poly(ctx, [point(x, 8.75), point(x + .08, 8.75), point(x + .08, 9.4), point(x, 9.4)], '#b7cec2');
-    const handoff = point(2.5, 6.5); ctx.save(); ctx.translate(handoff.x, handoff.y); ctx.scale(1, .5); ctx.strokeStyle = '#73919a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    poly(ctx, [point(0, ROWS), point(COLS, ROWS), point(COLS, 0), point(COLS, 0, -6), point(COLS, ROWS, -6), point(0, ROWS, -6)], PALETTE.mintDark, PALETTE.ink);
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) surface(ctx, x, y, 1, 1, 0, (x + y) % 2 ? PALETTE.floor : PALETTE.floorLight, PALETTE.mint);
+    surface(ctx, 0, 0, COLS, .12, 3, PALETTE.mintDark); surface(ctx, 0, 0, .12, ROWS, 3, PALETTE.mint);
+    surface(ctx, 5.7, 3.1, 5.7, 4.4, .2, PALETTE.floor, PALETTE.mintDark);
+    for (let y = 3; y < 7; y++) for (let x = 6; x < 11; x++) surface(ctx, x, y + .1, .95, .9, .4, (x + y) % 2 ? PALETTE.floorLight : PALETTE.floor, PALETTE.mint);
+    surface(ctx, 5.5, 8.5, 2.2, .9, 1, PALETTE.mintDark, PALETTE.teal);
+    for (let x = 5.7; x < 7.5; x += .3) surface(ctx, x, 8.65, .08, .6, 2, PALETTE.mint);
   }
-  function fallbackAmbulance(ctx, x, y) {
-    box(ctx, 1.35, 1.6, 3.1, 2.05, 51, '#f8f3e7', '#e1e8dd', '#afc1c7');
-    const p = point(3.9, 3.65, 30); ctx.fillStyle = '#b76161'; ctx.fillRect(p.x - 9, p.y - 7, 23, 16); cross(ctx, p.x + 2, p.y + 1, 12);
-    const top = point(2.7, 2.4, 60); ctx.fillStyle = '#4f8c9a'; ctx.fillRect(top.x - 19, top.y - 3, 17, 7); ctx.fillStyle = '#c87471'; ctx.fillRect(top.x + 2, top.y - 3, 17, 7);
-    for (const p of [point(1.85, 3.8), point(3.85, 3.8)]) { ctx.fillStyle = PALETTE.ink; ctx.fillRect(p.x - 7, p.y - 7, 14, 14); ctx.fillStyle = '#96aaab'; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  const FONT = {
+    A:['010','101','111','101','101'], C:['011','100','100','100','011'], E:['111','100','110','100','111'], H:['101','101','111','101','101'], I:['111','010','010','010','111'], M:['10001','11011','10101','10001','10001'], N:['1001','1101','1011','1001','1001'], O:['010','101','101','101','010'], P:['110','101','110','100','100'], R:['110','101','110','101','101'], T:['111','010','010','010','010'], U:['101','101','101','101','111']
+  };
+  function pixelText(ctx, text, x, y, color) {
+    ctx.fillStyle = color;
+    for (const c of text.toUpperCase()) { const rows = FONT[c] || ['0','0','0','0','0']; rows.forEach((row, yy) => [...row].forEach((v, xx) => { if (v === '1') ctx.fillRect(x + xx, y + yy, 1, 1); })); x += rows[0].length + 1; }
   }
-  function fallbackPatient(ctx) {
-    box(ctx, 7.05, 4.05, 1.85, 1.6, 19, '#f4eddf', '#aec4c3', '#d2ddd0');
-    const p = point(7.75, 4.9, 35); ctx.fillStyle = '#6b91ad'; ctx.fillRect(p.x - 28, p.y - 2, 53, 18); ctx.fillStyle = '#e9b39a'; ctx.fillRect(p.x - 35, p.y - 7, 19, 18); ctx.fillStyle = '#835445'; ctx.fillRect(p.x - 38, p.y - 9, 9, 21);
+  function label(ctx, x, y, name, active) {
+    const textWidth = [...name.toUpperCase()].reduce((sum, c) => sum + (FONT[c]?.[0].length || 1) + 1, -1);
+    const w = textWidth + (active ? 17 : 9), h = 11, left = Math.round(x - w / 2), top = Math.round(y);
+    ctx.fillStyle = PALETTE.mintDark; ctx.fillRect(left + 1, top + 1, w, h);
+    ctx.fillStyle = active ? PALETTE.gold : PALETTE.ink; ctx.fillRect(left, top, w, h);
+    ctx.fillStyle = active ? PALETTE.cream : PALETTE.paper; ctx.fillRect(left + 1, top + 1, w - 2, h - 2);
+    pixelText(ctx, name, left + 4, top + 3, PALETTE.ink);
+    if (active) { ctx.fillStyle = PALETTE.mintDark; ctx.fillRect(left + w - 10, top + 2, 8, 7); pixelText(ctx, 'E', left + w - 8, top + 3, PALETTE.paper); }
+    return { x: left, y: top, w, h };
   }
-  function fallbackPlant(ctx, x, y) {
-    ctx.fillStyle = PALETTE.ink; ctx.fillRect(x - 12, y - 22, 24, 22); ctx.fillStyle = '#d6997f'; ctx.fillRect(x - 9, y - 19, 18, 16);
-    ctx.fillStyle = '#4d7863'; ctx.fillRect(x - 3, y - 50, 6, 29); ctx.fillRect(x - 17, y - 46, 17, 16); ctx.fillRect(x + 1, y - 59, 14, 22); ctx.fillRect(x - 15, y - 65, 18, 18);
-    ctx.fillStyle = '#91b986'; ctx.fillRect(x - 14, y - 43, 9, 7); ctx.fillRect(x + 3, y - 56, 8, 10);
+  const FRAME = { width: 336, height: 216, ox: 142, oy: 58 };
+  function makeSurface() {
+    let canvas;
+    if (typeof OffscreenCanvas === 'function') canvas = new OffscreenCanvas(FRAME.width, FRAME.height);
+    else if (typeof document !== 'undefined' && typeof document.createElement === 'function') { canvas = document.createElement('canvas'); canvas.width = FRAME.width; canvas.height = FRAME.height; }
+    const ctx = canvas?.getContext?.('2d');
+    return ctx ? { canvas, ctx } : null;
   }
-  function stationSprite(ctx, station) {
-    const p = point(station.x, station.y);
-    if (station.id === 'handoff') return;
-    const near = nearestStation()?.id === station.id;
-    if (near) {
-      ctx.save(); ctx.translate(p.x, p.y + 2); ctx.scale(1, .5); ctx.strokeStyle = '#f9edb6'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, station.id === 'patient' ? 38 : 23, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-    shadow(ctx, p.x, p.y - 2, station.id === 'patient' ? 100 : 48);
-    const bob = station.id === 'mara' ? Math.round(Math.sin(live.state.animation * 1.6) * .7) : 0;
-    if (art(ctx, station.slot, p.x, p.y + 5, station.size, bob)) return;
-    if (station.id === 'patient') fallbackPatient(ctx);
-    else if (station.id === 'mara') fallbackPerson(ctx, p.x, p.y, '#6eaa88', false, false, 1.2);
-    else {
-      box(ctx, station.x - .45, station.y - .45, .9, .9, station.id === 'monitor' ? 30 : 39, '#edf2e5', '#b0c3be', '#91aaa9');
-      if (station.id === 'monitor') {
-        ctx.fillStyle = PALETTE.ink; ctx.fillRect(p.x - 19, p.y - 64, 38, 27); ctx.fillStyle = '#c9e3d4'; ctx.fillRect(p.x - 15, p.y - 60, 30, 19); ctx.strokeStyle = '#4d8e74'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x - 13, p.y - 51); ctx.lineTo(p.x - 5, p.y - 51); ctx.lineTo(p.x - 2, p.y - 57); ctx.lineTo(p.x + 2, p.y - 45); ctx.lineTo(p.x + 6, p.y - 51); ctx.lineTo(p.x + 13, p.y - 51); ctx.stroke();
-      } else { ctx.fillStyle = '#c77672'; ctx.fillRect(p.x - 12, p.y - 57, 24, 18); cross(ctx, p.x, p.y - 48, 12); }
-    }
-  }
-  function label(ctx, x, y, name, active, keyHint) {
-    const scale = live.view.scale;
-    ctx.save(); ctx.translate(x, y); ctx.scale(1 / scale, 1 / scale);
-    ctx.font = 'bold 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-    const width = Math.ceil(ctx.measureText(name).width) + (active ? 34 : 18), height = 28;
-    ctx.fillStyle = '#304b4933'; ctx.fillRect(Math.round(-width / 2 + 2), 3, width, height);
-    ctx.fillStyle = active ? '#fff1c4' : '#fff9eb'; ctx.fillRect(Math.round(-width / 2), 0, width, height);
-    ctx.strokeStyle = active ? '#a0834d' : '#758e83'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(-width / 2) + .5, .5, width - 1, height - 1);
-    ctx.fillStyle = PALETTE.ink; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(name, active ? -8 : 0, 14);
-    if (active) { ctx.fillStyle = '#b38b48'; ctx.fillRect(Math.round(width / 2 - 22), 6, 16, 16); ctx.fillStyle = '#fff9eb'; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.fillText(keyHint || 'E', Math.round(width / 2 - 14), 14); }
-    ctx.restore();
-    return { x: x - width / (2 * scale), y, w: width / scale, h: height / scale };
-  }
-  function draw(ctx, width, height) {
-    if (!live) return;
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#e9eee2'; ctx.fillRect(0, 0, width, height);
-    // Reserve HUD space around the active room. Only decorative foreground tiles
-    // extend beneath bottom controls; every person and station remains above them.
-    const topSafe = 56, bottomSafe = 70, roomHeight = 425;
-    const availableHeight = Math.max(175, height - topSafe - bottomSafe);
-    const scale = Math.min((width - 44) / 800, availableHeight / roomHeight);
-    const ox = width / 2 - 64 * scale, oy = topSafe + (availableHeight - roomHeight * scale) / 2 + 96 * scale;
-    live.view = { scale, ox, oy, width, height };
-    ctx.save(); ctx.translate(Math.round(ox), Math.round(oy)); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
-    poly(ctx, [point(-.2, ROWS + .28, -18), point(COLS + .25, ROWS + .28, -18), point(COLS + .25, -.2, -18), point(-.2, -.2, -18)], '#6c897a22');
+  function paintRoom(ctx) {
+    ctx.clearRect(0, 0, FRAME.width, FRAME.height);
+    ctx.fillStyle = PALETTE.floorLight; ctx.fillRect(0, 0, FRAME.width, FRAME.height);
+    ctx.save(); ctx.translate(FRAME.ox, FRAME.oy); ctx.imageSmoothingEnabled = false;
+    poly(ctx, [point(-.15, ROWS + .2, -9), point(COLS + .2, ROWS + .2, -9), point(COLS + .2, -.15, -9), point(-.15, -.15, -9)], PALETTE.shadow);
     drawWalls(ctx); drawFloor(ctx);
-    // Fixed furnishing, ordered together with moving people by floor depth.
     const objects = [
-      { depth: 9.2, draw: () => { for (let x = 8; x < 12; x++) box(ctx, x, .05, .94, .78, 34, '#f8f4e7', '#b0c5b6', '#d6dfcf'); } },
-      { depth: 6.7, draw: () => { const p = point(2.8, 3.9); shadow(ctx, p.x, p.y - 2, 175, 55); if (!art(ctx, 4, p.x, p.y + 18, 233)) fallbackAmbulance(ctx, p.x, p.y); } },
-      { depth: 13.3, draw: () => { const p = point(12.5, .8); shadow(ctx, p.x, p.y, 41); if (!art(ctx, 7, p.x, p.y + 7, 87)) fallbackPlant(ctx, p.x, p.y); } },
-      { depth: 8.9, draw: () => { const p = point(.5, 8.5); shadow(ctx, p.x, p.y, 40); if (!art(ctx, 7, p.x, p.y + 7, 78)) fallbackPlant(ctx, p.x, p.y); } },
-      ...STATIONS.filter(s => s.id !== 'handoff').map(s => ({ depth: s.x + s.y, draw: () => stationSprite(ctx, s) })),
+      { depth: 7, draw: () => { for (let x = 2; x < 5; x++) box(ctx, x, .12, .95, .8, 15, PALETTE.paper, PALETTE.mintDark, PALETTE.mintLight); const sink = point(3.4, .55, 16); ctx.fillStyle = PALETTE.metalShade; ctx.fillRect(Math.round(sink.x) - 4, Math.round(sink.y) - 2, 8, 4); ctx.fillStyle = PALETTE.paper; ctx.fillRect(Math.round(sink.x) - 3, Math.round(sink.y) - 1, 6, 2); line(ctx, point(3.4, .4, 18), point(3.4, .4, 23), PALETTE.ink); line(ctx, point(3.4, .4, 23), point(3.7, .4, 23), PALETTE.ink); } },
+      { depth: 11, draw: () => { for (let x = 8; x < 13; x++) { box(ctx, x, .1, .95, .8, 17, PALETTE.paper, PALETTE.mintDark, PALETTE.mintLight); const handle = point(x + .5, .95, 9); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(handle.x) - 1, Math.round(handle.y), 3, 1); } } },
+      ...[{ x: 12.5, y: 1.7 }, { x: .55, y: 8.7 }].map(s => ({ depth: s.x + s.y, draw: () => { const p = point(s.x, s.y); shadow(ctx, p.x, p.y, 15); prop(ctx, 'plant', p.x, p.y); } })),
+      ...STATIONS.filter(s => s.id !== 'team').map(s => ({ depth: s.x + s.y, draw: () => {
+        const p = point(s.x, s.y); shadow(ctx, p.x, p.y, s.id === 'patient' ? 53 : s.id === 'handoff' ? 42 : 22);
+        if (nearestStation()?.id === s.id) surface(ctx, s.x - .55, s.y - .55, 1.1, 1.1, 1, PALETTE.cream, PALETTE.gold);
+        if (s.id === 'patient') window.PulsePixel?.drawPatient(ctx, Math.round(p.x), Math.round(p.y), { variant: ['adult', 'child', 'infant'].includes(live.options.patientVariant) ? live.options.patientVariant : 'adult' });
+        else prop(ctx, s.id === 'equipment' ? 'cart' : s.id === 'handoff' ? 'desk' : 'monitor', p.x, p.y, { live: !!live.options.monitorOn });
+        if (s.id === 'handoff') { ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(p.x) - 12, Math.round(p.y) - 19, 7, 7); ctx.fillStyle = PALETTE.paper; ctx.fillRect(Math.round(p.x) - 11, Math.round(p.y) - 18, 5, 5); ctx.fillStyle = PALETTE.mintDark; ctx.fillRect(Math.round(p.x) - 10, Math.round(p.y) - 17, 3, 1); }
+      } })),
+      ...TEAM.map(member => ({ depth: member.x + member.y, draw: () => {
+        const p = point(member.x, member.y); shadow(ctx, p.x, p.y, 16);
+        if (live.options.teamTaskRole === member.role) { ctx.fillStyle = PALETTE.gold; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 34, 5, 3); }
+        person(ctx, member.role, p.x, p.y);
+      } })),
       { depth: live.state.player.x + live.state.player.y, draw: () => {
-        const p = point(live.state.player.x, live.state.player.y), walking = live.state.walking, bob = walking ? Math.round(Math.sin(live.state.animation * 15) * 2) : 0;
-        shadow(ctx, p.x, p.y, 40, 13);
-        if (!art(ctx, live.state.facingBack ? 1 : 0, p.x, p.y + 8, 95, bob)) fallbackPerson(ctx, p.x, p.y, PALETTE.navy, live.state.facingBack, walking, 1.25);
-        // Small ivory chevron distinguishes the playable paramedic.
-        poly(ctx, [{ x: p.x - 4, y: p.y - 83 + bob }, { x: p.x + 4, y: p.y - 83 + bob }, { x: p.x, y: p.y - 79 + bob }], '#fff6cd', '#7a8d76', 1);
+        const p = point(live.state.player.x, live.state.player.y); shadow(ctx, p.x, p.y, 16);
+        person(ctx, 'lead', p.x, p.y, { back: live.state.facingBack, walking: live.state.walking, frame: Math.floor(live.state.animation * 9) % 2 });
+        poly(ctx, [{ x: p.x - 3, y: p.y - 34 }, { x: p.x + 3, y: p.y - 34 }, { x: p.x, y: p.y - 31 }], PALETTE.paper, PALETTE.mintDark);
       } }
     ];
     if (live.state.destination) {
-      const target = point(live.state.destination.x, live.state.destination.y);
-      const a = 11 + Math.sin(live.state.animation * 5) * 2;
-      poly(ctx, [{ x: target.x, y: target.y - a / 2 }, { x: target.x + a, y: target.y }, { x: target.x, y: target.y + a / 2 }, { x: target.x - a, y: target.y }], '#fff3c85e', '#d5a75a', 2);
-      live.state.path.filter((_, i) => i % 2 === 0).forEach(p => { const q = point(p.x, p.y); ctx.fillStyle = '#477d7560'; ctx.fillRect(q.x - 2, q.y - 1, 4, 2); });
+      const p = point(live.state.destination.x, live.state.destination.y);
+      poly(ctx, [{ x: p.x, y: p.y - 3 }, { x: p.x + 6, y: p.y }, { x: p.x, y: p.y + 3 }, { x: p.x - 6, y: p.y }], PALETTE.paper, PALETTE.gold);
+      live.state.path.filter((_, i) => i % 2 === 0).forEach(p => { const q = point(p.x, p.y); ctx.fillStyle = PALETTE.teal; ctx.fillRect(Math.round(q.x) - 1, Math.round(q.y), 2, 1); });
     }
-    objects.sort((a, b) => a.depth - b.depth).forEach(object => object.draw());
-    // Labels sit below each object, keeping faces and medical equipment visible.
+    objects.sort((a, b) => a.depth - b.depth).forEach(o => o.draw());
     live.hits = [];
     const nearby = nearestStation();
-    for (const station of STATIONS) {
-      const p = point(station.x, station.y), active = nearby?.id === station.id;
-      const labelY = station.id === 'handoff' ? p.y + 19 : p.y + 12;
-      const hit = label(ctx, p.x, labelY, station.title, active);
-      live.hits.push({ ...hit, id: station.id });
-      if (station.id !== 'handoff') live.hits.push({ x: p.x - station.size * .32, y: p.y - station.size * .72, w: station.size * .64, h: station.size * .74, id: station.id });
-      else live.hits.push({ x: p.x - 23, y: p.y - 14, w: 46, h: 28, id: station.id });
+    for (const s of STATIONS) {
+      const p = point(s.x, s.y), active = nearby?.id === s.id;
+      if (active || live.hoveredStation === s.id) { const dx = s.id === 'patient' ? -17 : s.id === 'monitor' ? -24 : s.id === 'handoff' ? -20 : 0; const dy = s.id === 'patient' ? 13 : s.id === 'monitor' ? 9 : 6; live.hits.push({ ...label(ctx, p.x + dx, p.y + dy, s.title, active), id: s.id }); }
+      live.hits.push({ x: p.x - s.width / 2, y: p.y - s.height, w: s.width, h: s.height + 3, id: s.id });
     }
+    for (const m of TEAM) { const p = point(m.x, m.y); live.hits.push({ x: p.x - 10, y: p.y - 31, w: 20, h: 31, id: 'team' }); }
     ctx.restore();
-    // Corner location plaque stays readable at every aspect ratio.
+  }
+  function draw(ctx, width, height) {
+    if (!live) return;
+    ctx.clearRect(0, 0, width, height); ctx.fillStyle = PALETTE.floorLight; ctx.fillRect(0, 0, width, height);
+    const topSafe = 56, bottomSafe = 70, roomHeight = Math.max(130, height - topSafe - bottomSafe);
+    const scale = Math.min((width - 22) / FRAME.width, roomHeight / FRAME.height);
+    const x = Math.round((width - FRAME.width * scale) / 2), y = Math.round(topSafe + (roomHeight - FRAME.height * scale) / 2);
+    live.view = { scale, ox: x + FRAME.ox * scale, oy: y + FRAME.oy * scale, width, height };
+    if (live.surface) {
+      paintRoom(live.surface.ctx); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(live.surface.canvas, 0, 0, FRAME.width, FRAME.height, x, y, FRAME.width * scale, FRAME.height * scale);
+    } else { ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); paintRoom(ctx); ctx.restore(); }
   }
   function sizeCanvas() {
     if (!live) return;
@@ -376,11 +351,11 @@
     const ctx = canvas.getContext('2d'); if (!ctx) return false;
     const caseKey = String(options.caseKey || 'preview');
     const state = saved && saved.caseKey === caseKey ? saved : { caseKey, player: { x: 6.5, y: 8.5 }, path: [], pending: null, destination: null, manual: { x: 0, y: 0 }, facingBack: true, walking: false, animation: 0 };
-    live = { canvas, ctx, options, state, listeners: [], keys: new Set(), width: 0, height: 0, view: null, hits: [], lastHint: null, lastNear: null, lastFrame: null, raf: null };
+    live = { canvas, ctx, options, state, listeners: [], keys: new Set(), width: 0, height: 0, view: null, surface: makeSurface(), hits: [], lastHint: null, lastNear: null, lastFrame: null, raf: null };
     const mounted = live;
     const listen = (target, name, fn, settings) => { target.addEventListener(name, fn, settings); mounted.listeners.push([target, name, fn, settings]); };
     canvas.style.touchAction = 'none'; canvas.style.imageRendering = 'pixelated';
-    if (!canvas.getAttribute('aria-label')) canvas.setAttribute('aria-label', 'Interactive treatment bay. Tap a station to walk there, or use arrow keys and E to interact.');
+    if (!canvas.getAttribute('aria-label')) canvas.setAttribute('aria-label', 'Standard patient room with a clinical team. Tap a station to walk there, or use arrow keys and E to interact.');
     if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0');
     listen(canvas, 'pointerdown', e => {
       if (blockedInput() || !live.view) return;
@@ -397,8 +372,9 @@
       if (!live?.view || e.pointerType === 'touch') return;
       const rect = canvas.getBoundingClientRect(), view = live.view;
       const x = ((e.clientX - rect.left) * live.width / (rect.width || live.width) - view.ox) / view.scale, y = ((e.clientY - rect.top) * live.height / (rect.height || live.height) - view.oy) / view.scale;
-      canvas.style.cursor = live.hits.some(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) ? 'pointer' : 'crosshair';
+      const hovered = live.hits.slice().reverse().find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h); live.hoveredStation = hovered?.id || null; canvas.style.cursor = hovered ? 'pointer' : 'crosshair';
     });
+    listen(canvas, 'pointerleave', () => { if (live) live.hoveredStation = null; });
     listen(window, 'keydown', e => {
       if (blockedInput() || focusedField() || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -409,7 +385,7 @@
     listen(window, 'blur', stopMovement);
     listen(window, 'resize', sizeCanvas);
     if (typeof ResizeObserver !== 'undefined') { mounted.resizeObserver = new ResizeObserver(sizeCanvas); mounted.resizeObserver.observe(canvas); }
-    sizeCanvas(); loadAsset(); inform(true); draw(ctx, mounted.width, mounted.height);
+    sizeCanvas(); inform(true); draw(ctx, mounted.width, mounted.height);
     function frame(now) {
       if (live !== mounted) return;
       if (canvas.isConnected === false) { unmount(); return; }
@@ -423,12 +399,13 @@
     if (typeof options.onReady === 'function') options.onReady();
     return true;
   }
+  function updateOptions(options = {}) { if (!live) return false; live.options = { ...live.options, ...options }; if (options.paused) stopMovement(); inform(false); return true; }
   function inspect() {
     const state = live?.state || saved;
-    return { mounted: !!live, caseKey: state?.caseKey || null, player: state ? { ...state.player } : null, walking: !!state?.walking, path: state ? state.path.map(p => ({ ...p })) : [], destination: state?.destination ? { ...state.destination } : null, pending: state?.pending || null, nearest: nearestStation()?.id || null, art: assetStatus, stations: STATIONS.map(s => ({ id: s.id, title: s.title, approach: { ...s.approach } })) };
+    return { mounted: !!live, caseKey: state?.caseKey || null, player: state ? { ...state.player } : null, walking: !!state?.walking, path: state ? state.path.map(p => ({ ...p })) : [], destination: state?.destination ? { ...state.destination } : null, pending: state?.pending || null, nearest: nearestStation()?.id || null, art: 'shared-pixel-grid', scene: 'patient-room', patientVariant: live?.options.patientVariant || 'adult', team: TEAM.map(m => ({ ...m })), stations: STATIONS.map(s => ({ id: s.id, title: s.title, approach: { ...s.approach } })) };
   }
   window.PulseWorld = {
-    mount, unmount, interact, moveDirection, stopMovement,
+    mount, unmount, interact, moveDirection, stopMovement, updateOptions,
     nearest: () => { const station = nearestStation(); return station ? { id: station.id, title: station.title, hint: station.hint } : null; },
     inspect,
     __test: { COLS, ROWS, point, unproject, walkable, clearPoint, closestWalkable, pathfind, stations: STATIONS.map(s => ({ id: s.id, approach: { ...s.approach } })) }

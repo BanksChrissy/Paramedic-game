@@ -1,3 +1,45 @@
+PULSE//CASE V15 — CLINICAL TEAM AND STANDARD PATIENT ROOM
+
+TEAM CARE
+The player leads three clinicians: assessment, airway and treatment. Orders have
+an assigned role, a closed-loop acknowledgement and an execution record. The
+team panel shows role responsibilities, active work, queued work and safety
+confirmations. Bedside tasks currently run one at a time in priority order.
+
+Unsafe clarification answers hold the order for correction. Withheld orders
+appear separately as HELD / NOT EXECUTED and do not earn delivery credit.
+Delivered harmful or nonbeneficial care still counts as performed; its clinical
+consequences and unmet objectives remain visible in the debrief.
+
+The former named, untrained operator and personal-injury mechanics have been
+removed. Challenge preserves its faster clock and patient deterioration.
+
+ONE PATIENT ROOM
+Every encounter uses the same room and station arrangement: patient bed,
+monitor, treatment cart, assessment/airway/treatment clinicians, chart and handoff
+workstation, sink and storage. Walking routes remain open between stations.
+Patient illustrations have adult, child and infant variants selected from the
+authored age group. They remain illustrations; examination results carry the
+clinical findings. Monitor art remains blank until the monitor is enabled.
+
+Dispatch is now a team briefing room. Both scenes have no ambulance or garage.
+Dispatch remains untimed and Respond to call still begins patient care.
+
+CONSISTENT PIXEL ART
+pixel-art.js is the shared source for people, patient variants, equipment and
+interface icons. All use one palette, integer-pixel geometry and common outlines.
+world.js and dispatch-scene.js draw low-resolution rooms and upscale without
+image smoothing. The earlier generated atlas is no longer loaded by the app.
+See assets/ART_DIRECTION.txt for the visual system and API.
+
+VERIFICATION
+Run node --test tests/*.test.cjs. The 72-test suite covers all 226 clinical cases,
+role assignment and completion, held delivery, specialty respiratory tasks,
+dispatch isolation, retained progress, routing and scene lifecycle. Browser QA
+checks dispatch, room rendering, team controls, task ownership and tap-to-move.
+
+Previous release notes follow.
+
 PULSE//CASE V14 — DISPATCH BRIEFING
 
 CALL FLOW

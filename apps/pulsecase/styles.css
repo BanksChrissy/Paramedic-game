@@ -247,7 +247,7 @@ h1,h2,h3{letter-spacing:-.025em}
 .transcript-line{display:grid;grid-template-columns:49px 39px minmax(0,1fr);gap:9px;padding:7px 10px;border-bottom:1px solid #293338;background:transparent;font-size:11px;line-height:1.45}
 .transcript-line:nth-child(even){background:#182024}
 .transcript-id{font:750 9px ui-monospace,monospace;color:#819aab;padding-top:2px}
-.transcript-line.from-mara .transcript-id{color:var(--amber)}
+.transcript-line.from-team .transcript-id{color:var(--amber)}
 .transcript-time{font:500 10px ui-monospace,monospace;color:#818e90;padding-top:1px}
 .transcript-message{color:#cfd7d0;min-width:0}
 .operator-task{background:#1e272a;border-top:1px solid #424a48;padding:9px 10px}

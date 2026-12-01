@@ -35,12 +35,13 @@ function runtime() {
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   require('./load-cases.cjs').loadCases(context);
+  vm.runInContext(fs.readFileSync(path.join(appDir, 'pixel-art.js'), 'utf8'), context, { filename: 'pixel-art.js' });
   vm.runInContext(fs.readFileSync(path.join(appDir, 'game.js'), 'utf8'), context, { filename: 'game.js' });
   vm.runInContext(fs.readFileSync(path.join(appDir, 'app.js'), 'utf8') + `
     globalThis.api = {
       // World integration begins after dispatch; dispatch.test.cjs covers that gate.
       startCase: beginScenario, mainCase, queueCommand, advance, drawMonitor, powerMonitor, vitalDisplay,
-      resolveChoice, finish, state: () => g, cases: CASES,
+      resolveChoice, cancelQueuedTask, abortTask, debrief, finish, state: () => g, cases: CASES,
     };
   `, context, { filename: 'app.js' });
   return { ...sandbox.api, game: sandbox.PulseGame, sandbox, completions };
@@ -88,7 +89,7 @@ test('world stations open clinical tools without administering care or automatic
     ['patient', 'clinical', 'exam'],
     ['equipment', 'clinical', 'care'],
     ['monitor', 'monitor'],
-    ['mara', 'relay'],
+    ['team', 'relay'],
     ['handoff', 'clinical', 'chart'],
   ];
   for (const [station, panel, tab] of stations) {
@@ -142,14 +143,14 @@ test('queued bedside work completes while the player has closed every drawer', (
   assert.equal(a.completions.length, 0);
 });
 
-test('a clarification stays visible from the world and can be answered through the relay', () => {
+test('a team safety confirmation stays visible from the world and can be answered through the team panel', () => {
   const a = runtime();
   a.startCase('c1');
   a.queueCommand('assess', 'lungs');
   assert.equal(a.state().activeTask.status, 'clarify');
   a.game.close();
   const html = a.mainCase();
-  assert.match(html, /(?:reply required|needs (?:an? )?answer|reply to mara)/i, 'World must expose the outstanding reply');
+  assert.match(html, /(?:reply required|needs confirmation|safety confirmation)/i, 'World must expose the outstanding confirmation');
   a.game.open('relay');
   const replyHTML = a.mainCase();
   assert.ok(replyHTML.includes('resolveChoice('), 'Relay drawer must render actionable clarification choices');
@@ -157,4 +158,133 @@ test('a clarification stays visible from the world and can be answered through t
   a.resolveChoice(correct);
   assert.equal(a.state().activeTask.status, 'working');
   assert.equal(a.state().errors.length, 0);
+});
+
+
+test('three clinical roles own and report their assigned tasks through completion', () => {
+  const a = runtime();
+  a.startCase('c18');
+  assert.deepEqual(Array.from(a.state().team.members, member => member.id), ['assessment', 'airway', 'treatment']);
+  assert.equal(a.state().operator, undefined, 'There is no single operator state');
+  a.queueCommand('assess', 'breathing');
+  a.queueCommand('test', 'glucose');
+  a.queueCommand('treat', 'acetaminophen');
+  const assigned = [a.state().activeTask, ...a.state().queue];
+  assert.deepEqual(assigned.map(task => task.assignee), ['airway', 'assessment', 'treatment']);
+  a.game.open('relay');
+  const panel = a.mainCase();
+  for (const label of ['Assessment clinician', 'Airway clinician', 'Treatment clinician']) assert.ok(panel.includes(label));
+  assert.ok(panel.includes('data-role="airway"'));
+  a.game.close();
+  for (let n = 0; n < 3; n++) {
+    const task = a.state().activeTask;
+    assert.equal(task.status, 'working');
+    a.advance(task.finishAt - a.state().time + .01);
+  }
+  assert.equal(a.state().activeTask, null);
+  assert.deepEqual(Array.from(a.state().team.members, member => member.completed), [1, 1, 1]);
+  assert.deepEqual(Array.from(a.state().completedTasks, task => task.assignee), ['airway', 'assessment', 'treatment']);
+  assert.ok(a.state().comms.some(item => item.speaker === 'AIRWAY'));
+  assert.ok(a.state().comms.some(item => item.speaker === 'ASSESSMENT'));
+  assert.ok(a.state().comms.some(item => item.speaker === 'TREATMENT'));
+});
+
+test('a clinician holds an unsafe clarification until the player corrects the plan', () => {
+  const a = runtime();
+  a.startCase('c18');
+  a.queueCommand('assess', 'lungs');
+  const task = a.state().activeTask;
+  assert.equal(task.assignee, 'airway');
+  a.resolveChoice(task.prompt.choices.findIndex(choice => choice[1] === false));
+  assert.equal(task.status, 'clarify');
+  assert.equal(task.safetyHold, true);
+  assert.equal(a.state().team.communicationErrors, 1);
+  a.advance(90);
+  assert.equal(a.state().completedTasks.length, 0);
+  assert.equal(a.state().observations.length, 0);
+  assert.equal(a.state().trap.hold, false);
+  a.resolveChoice(task.prompt.choices.findIndex(choice => choice[1] === true));
+  assert.equal(task.status, 'working');
+  assert.equal(task.safetyHold, false);
+  a.advance(task.finishAt - a.state().time + .01);
+  assert.equal(a.state().observations.filter(item => item.id === 'lungs').length, 1);
+  assert.equal(a.state().team.members.find(member => member.id === 'airway').completed, 1);
+});
+
+test('canceling a role-owned queued task does not perform it or credit its clinician', () => {
+  const a = runtime();
+  a.startCase('c18');
+  a.queueCommand('assess', 'breathing');
+  a.queueCommand('treat', 'acetaminophen');
+  a.cancelQueuedTask(a.state().queue[0].uid);
+  const task = a.state().activeTask;
+  a.advance(task.finishAt - a.state().time + .01);
+  assert.equal(a.state().queue.length, 0);
+  assert.equal(a.state().activeTask, null);
+  assert.equal(a.state().performed.includes('acetaminophen'), false);
+  assert.equal(a.state().team.members.find(member => member.id === 'treatment').completed, 0);
+});
+
+test('active care and debrief present a clinical team without the former helper or injury narrative', () => {
+  const a = runtime();
+  a.startCase('c18');
+  a.game.open('relay');
+  const active = a.mainCase();
+  assert.match(active, /Clinical team/);
+  assert.doesNotMatch(active, /Mara|untrained|composure|finger|trap activation/i);
+  a.finish('handoff');
+  const review = a.debrief();
+  assert.doesNotMatch(review, /Mara|operator did not survive|finger|trap activation/i);
+});
+
+
+test('specialty respiratory support is owned by the airway clinician', () => {
+  const a = runtime();
+  for (const [caseMatch, action] of [[c => /neonat/i.test(c.ageGroup || ''), 'newborn_ventilation'], [c => /bronchiolitis/i.test(c.dx), 'gentle_nasal_suction']]) {
+    const clinicalCase = a.cases.find(caseMatch);
+    assert.ok(clinicalCase, 'An authored specialty case is available');
+    a.startCase(clinicalCase.id);
+    a.queueCommand('treat', action);
+    assert.equal(a.state().activeTask.id, action);
+    assert.equal(a.state().activeTask.assignee, 'airway', action + ': wrong clinician');
+  }
+});
+
+test('an order held after its access prerequisite is canceled earns no delivery credit', () => {
+  const a = runtime();
+  a.startCase('c5');
+  a.queueCommand('treat', 'iv');
+  a.queueCommand('treat', 'dextrose');
+  assert.equal(a.state().queue[0].assignee, 'treatment');
+  a.abortTask();
+  const task = a.state().activeTask;
+  assert.equal(task.id, 'dextrose');
+  a.resolveChoice(task.prompt.choices.findIndex(choice => choice[1] === true));
+  a.advance(task.finishAt - a.state().time + .01);
+  assert.equal(a.state().performed.includes('dextrose'), false);
+  assert.equal(a.state().team.members.find(member => member.id === 'treatment').completed, 0);
+  assert.equal(a.state().completedTasks.filter(item => item.id === 'dextrose' && item.status === 'done').length, 0);
+  assert.ok(a.state().events.some(event => /not administered|held/i.test(event.message)), 'Nonadministration stays in the audit trail');
+});
+
+
+test('delivered care is counted even when it is nonbeneficial or harmful', () => {
+  const a = runtime();
+  const deliver = id => {
+    a.queueCommand('treat', id);
+    const task = a.state().activeTask;
+    assert.equal(task.id, id);
+    if (task.status === 'clarify') a.resolveChoice(task.prompt.choices.findIndex(choice => choice[1] === true));
+    a.advance(task.finishAt - a.state().time + .01);
+  };
+  a.startCase('c18');
+  deliver('oxygen');
+  assert.ok(a.state().completedTasks.some(task => task.id === 'oxygen' && task.status === 'done'));
+  assert.equal(a.state().team.members.find(member => member.id === 'airway').completed, 1);
+  a.startCase('c1');
+  deliver('iv');
+  deliver('fluids');
+  assert.ok(a.state().actionHistory.some(action => action.id === 'fluids' && action.harm));
+  assert.ok(a.state().completedTasks.some(task => task.id === 'fluids' && task.status === 'done'));
+  assert.equal(a.state().team.members.find(member => member.id === 'treatment').completed, 2);
 });

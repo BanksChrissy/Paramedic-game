@@ -1,0 +1,259 @@
+/* Pulse//Case pixel vocabulary.
+ * Canvas scenes and SVG controls use these same integer-pixel shapes, palette,
+ * outlines and proportions. No network assets or clinical state are required. */
+(function () {
+  'use strict';
+
+  const palette = Object.freeze({
+    ink: '#293d4c', inkSoft: '#617b7d', paper: '#fff7e9', cream: '#ece9d7',
+    mint: '#a8cbbb', mintLight: '#d7e7d0', mintDark: '#739787', teal: '#447f79',
+    pink: '#edc4ad', coral: '#d99488', blue: '#7da8c2', navy: '#3e627d',
+    gold: '#dfbc70', floor: '#d6e2ce', floorLight: '#e4ead7', shadow: '#a7bdae',
+    skinLight: '#eeb697', skinMid: '#c88d6e', skinDark: '#986752',
+    skinShade: '#c98a70', hair: '#855747', hairDark: '#4d4442',
+    navyShade: '#294454', blueShade: '#4c7896', coralShade: '#a76063',
+    green: '#79a995', greenShade: '#4e806d', metal: '#b2c9c7', metalShade: '#7e9b9f'
+  });
+
+  const uniforms = Object.freeze({
+    lead: { main: palette.navy, shade: palette.navyShade, light: palette.blue, skin: palette.skinLight, hair: palette.hair },
+    assessment: { main: palette.green, shade: palette.greenShade, light: palette.mintLight, skin: palette.skinMid, hair: palette.hairDark },
+    airway: { main: palette.blue, shade: palette.blueShade, light: palette.mintLight, skin: palette.skinDark, hair: palette.ink },
+    treatment: { main: palette.coral, shade: palette.coralShade, light: palette.pink, skin: palette.skinLight, hair: palette.hairDark }
+  });
+
+  // All drawing commands are integer rectangles. Polygons become 1px scanlines
+  // here, so isometric props have the same stair-step edges as people.
+  function shape() {
+    const pixels = [];
+    function rect(x, y, w, h, color) {
+      if (w > 0 && h > 0) pixels.push({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), color });
+    }
+    function poly(points, color) {
+      const low = Math.floor(Math.min(...points.map(p => p[1])));
+      const high = Math.ceil(Math.max(...points.map(p => p[1])));
+      for (let y = low; y < high; y++) {
+        const line = y + .5, hits = [];
+        for (let i = 0; i < points.length; i++) {
+          const a = points[i], b = points[(i + 1) % points.length];
+          if ((a[1] <= line && b[1] > line) || (b[1] <= line && a[1] > line)) hits.push(a[0] + (line - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+        }
+        hits.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < hits.length; i += 2) {
+          const x = Math.ceil(hits[i] - .5), right = Math.ceil(hits[i + 1] - .5);
+          rect(x, y, right - x, 1, color);
+        }
+      }
+    }
+    function cross(x, y, color, size = 5) {
+      const arm = Math.max(1, Math.floor(size / 3)), edge = Math.floor((size - arm) / 2);
+      rect(x + edge, y, arm, size, color); rect(x, y + edge, size, arm, color);
+    }
+    return { pixels, rect, poly, cross };
+  }
+
+  function person(options = {}) {
+    const s = shape(), r = s.rect, c = palette;
+    const role = uniforms[options.role] ? options.role : 'lead', u = uniforms[role];
+    const skin = c[options.skin] || u.skin, hair = c[options.hair] || u.hair;
+    const step = options.walking ? Math.abs(Math.floor(Number(options.frame) || 0)) % 2 : 0;
+    const back = !!options.back;
+    // Twenty native pixels across, thirty-one high; shared silhouette for every role.
+    r(5, 0, 10, 1, c.ink); r(3, 1, 14, 2, c.ink); r(2, 3, 16, 10, c.ink);
+    r(1, 6, 18, 6, c.ink); r(3, 13, 14, 3, c.ink); r(5, 16, 10, 2, c.ink);
+    r(4, 2, 12, 12, skin); r(2, 7, 16, 4, skin); r(5, 14, 10, 2, skin);
+    r(4, 2, 12, 3, hair); r(3, 4, 3, 5, hair); r(14, 4, 3, 5, hair);
+    r(5, 1, 10, 2, hair); r(6, 4, 2, 3, hair); r(8, 4, 2, 1, hair);
+    r(4, 12, 1, 2, c.skinShade); r(15, 11, 1, 3, c.skinShade);
+    if (back) {
+      r(4, 4, 12, 10, hair); r(6, 14, 8, 1, hair);
+      r(5, 3, 4, 1, c.hair); r(3, 7, 1, 5, hair);
+    } else {
+      r(6, 8, 2, 3, c.ink); r(12, 8, 2, 3, c.ink);
+      r(9, 12, 2, 1, c.skinShade);
+      if (role === 'airway') { r(5, 11, 10, 3, c.paper); r(7, 14, 6, 1, c.metal); }
+    }
+    // Arms, scrub body and shoes use one-pixel outer contours throughout.
+    r(4, 17, 12, 11, c.ink); r(2, 18, 3, 8, c.ink); r(15, 18, 3, 8, c.ink);
+    r(5, 17, 10, 9, u.main); r(3, 19 + step, 2, 4, u.main); r(15, 19 - step, 2, 4, u.main);
+    r(3, 23 + step, 2, 2, skin); r(15, 23 - step, 2, 2, skin);
+    r(5, 24, 10, 2, u.shade); r(5, 18, 1, 6, u.light);
+    r(8, 17, 4, 2, c.paper); r(9, 19, 2, 1, u.shade);
+    if (back) { r(6, 20, 8, 2, u.light); r(7, 22, 6, 1, u.shade); }
+    else {
+      r(12, 20, 2, 3, c.paper); r(12, 20, 2, 1, u.shade);
+      if (role === 'lead') { r(5, 23, 10, 2, c.metal); r(9, 23, 2, 2, c.ink); }
+      if (role === 'assessment') { r(6, 19, 1, 4, c.ink); r(7, 22, 2, 1, c.ink); }
+    }
+    r(5, 26, 4, 4 - step, c.ink); r(11, 26, 4, 3 + step, c.ink);
+    r(4, 29 - step, 5, 2, c.ink); r(11, 28 + step, 5, 2, c.ink);
+    r(6, 26, 2, 2, u.shade); r(12, 26, 2, 2, u.shade);
+    r(5, 29 - step, 3, 1, c.inkSoft); r(12, 28 + step, 3, 1, c.inkSoft);
+    return { pixels: s.pixels, width: 20, height: 31, anchorX: 10, anchorY: 31 };
+  }
+
+  function patient(options = {}) {
+    const s = shape(), r = s.rect, p = s.poly, c = palette;
+    // Identical examination bed for each encounter; age changes only the figure.
+    r(10, 25, 3, 12, c.ink); r(44, 35, 3, 9, c.ink);
+    r(10, 26, 2, 10, c.metal); r(44, 36, 2, 7, c.metal);
+    r(8, 35, 7, 5, c.ink); r(42, 42, 7, 5, c.ink);
+    r(10, 36, 3, 3, c.inkSoft); r(44, 43, 3, 3, c.inkSoft);
+    p([[1, 19], [20, 9], [57, 28], [38, 38], [1, 20]], c.ink);
+    p([[2, 20], [38, 38], [38, 42], [2, 24]], c.ink);
+    p([[3, 21], [37, 38], [37, 40], [3, 23]], c.metal);
+    p([[38, 38], [57, 28], [57, 32], [38, 42]], c.ink);
+    p([[39, 38], [56, 29], [56, 31], [39, 40]], c.metalShade);
+    p([[3, 18], [20, 10], [55, 28], [38, 36]], c.cream);
+    p([[5, 18], [20, 11], [52, 28], [38, 34]], c.paper);
+    p([[5, 18], [18, 11], [30, 17], [17, 24]], c.metal);
+    p([[7, 17], [18, 12], [28, 17], [17, 22]], c.paper);
+    const variant = options.variant === 'infant' ? 'infant' : options.variant === 'child' ? 'child' : 'adult';
+    if (variant === 'infant') {
+      p([[24, 18], [28, 16], [41, 23], [35, 27], [23, 21]], c.ink);
+      p([[25, 18], [28, 17], [39, 23], [35, 26], [24, 20]], c.mintLight);
+      r(19, 14, 8, 7, c.ink); r(20, 14, 6, 7, c.skinLight);
+      r(20, 13, 6, 3, c.paper); r(21, 13, 4, 1, c.metal);
+      r(21, 17, 1, 1, c.ink); r(24, 18, 1, 1, c.ink);
+      p([[27, 18], [35, 22], [32, 24], [25, 20]], c.mint);
+      p([[32, 19], [38, 23], [36, 24], [30, 21]], c.paper);
+    } else {
+      const small = variant === 'child', hx = small ? 15 : 11, hy = small ? 12 : 8, size = small ? 9 : 12;
+      r(hx + 1, hy, size - 2, 1, c.ink); r(hx, hy + 1, size, size - 2, c.ink); r(hx + 1, hy + size - 1, size - 2, 1, c.ink);
+      r(hx + 1, hy + 1, size - 2, size - 2, c.skinLight);
+      r(hx + 1, hy, size - 2, 3, c.hair); r(hx, hy + 2, 3, size - 4, c.hair);
+      r(hx + 4, hy + 5, 1, 2, c.ink); r(hx + size - 3, hy + 5, 1, 2, c.ink);
+      r(hx + 5, hy + size - 3, 2, 1, c.skinShade);
+      const start = small ? 23 : 21, end = small ? 41 : 48;
+      p([[start, 18], [start + 6, 15], [end, small ? 23 : 26], [end - 7, small ? 28 : 31], [start - 2, 21]], c.ink);
+      p([[start + 1, 18], [start + 6, 16], [end - 2, small ? 23 : 26], [end - 7, small ? 27 : 30], [start - 1, 21]], c.blue);
+      p([[start + 1, 19], [start + 6, 17], [end - 3, small ? 23 : 26], [end - 7, small ? 26 : 29]], c.mintLight);
+      p([[start - 1, 20], [start + 2, 19], [end - 8, small ? 26 : 29], [end - 7, small ? 27 : 30]], c.mint);
+      r(start - 2, 20, 3, 3, c.skinLight);
+    }
+    // Bed rail at the foot, visibly separate from the figure.
+    r(47, 29, 1, 7, c.ink); r(53, 26, 1, 7, c.ink);
+    p([[47, 29], [54, 25], [54, 27], [47, 31]], c.ink);
+    p([[48, 29], [53, 26], [53, 27], [48, 30]], c.paper);
+    return { pixels: s.pixels, width: 58, height: 48, anchorX: 29, anchorY: 48 };
+  }
+
+  function prop(name, options = {}) {
+    const s = shape(), r = s.rect, p = s.poly, c = palette;
+    let width = 24, height = 32;
+    if (name === 'monitor') {
+      height = 38;
+      r(10, 21, 4, 13, c.ink); r(11, 22, 2, 10, c.metal);
+      r(4, 33, 16, 2, c.ink); r(3, 35, 4, 3, c.ink); r(17, 35, 4, 3, c.ink);
+      r(1, 3, 22, 19, c.ink); r(2, 4, 20, 17, c.paper);
+      r(3, 5, 16, 13, c.ink); r(4, 6, 14, 11, c.navyShade);
+      r(4, 6, 14, 2, c.navy); r(20, 7, 1, 2, options.live ? c.green : c.metalShade);
+      r(20, 11, 1, 2, c.metalShade); r(5, 19, 10, 1, c.metal);
+      if (options.live) r(6, 13, 10, 1, c.mint);
+    } else if (name === 'cart' || name === 'equipment' || name === 'care') {
+      width = 28; height = 33;
+      r(3, 11, 22, 19, c.ink); r(4, 12, 20, 16, c.paper);
+      r(20, 12, 4, 16, c.metal); r(4, 19, 16, 1, c.metalShade); r(4, 25, 16, 1, c.metalShade);
+      r(9, 15, 5, 1, c.inkSoft); r(9, 22, 5, 1, c.inkSoft);
+      r(1, 10, 26, 3, c.ink); r(2, 10, 24, 2, c.cream);
+      r(5, 29, 4, 4, c.ink); r(20, 29, 4, 4, c.ink);
+      r(6, 3, 14, 8, c.ink); r(7, 4, 12, 6, c.coral); r(10, 1, 6, 3, c.ink); r(11, 2, 4, 1, c.cream);
+      s.cross(11, 5, c.paper, 5);
+      r(22, 5, 3, 5, c.ink); r(23, 6, 1, 4, c.mint);
+    } else if (name === 'plant') {
+      width = 20; height = 29;
+      r(5, 20, 12, 7, c.ink); r(6, 27, 10, 2, c.ink); r(6, 21, 10, 6, c.coral); r(7, 27, 8, 1, c.coralShade);
+      r(4, 19, 14, 3, c.ink); r(5, 20, 12, 1, c.pink);
+      r(10, 7, 2, 13, c.greenShade);
+      p([[10, 12], [4, 11], [1, 6], [7, 6], [11, 10]], c.ink);
+      p([[9, 11], [4, 10], [3, 7], [7, 7], [10, 10]], c.green);
+      p([[11, 9], [10, 3], [14, 0], [18, 2], [17, 7]], c.ink);
+      p([[12, 8], [11, 4], [14, 1], [17, 3], [16, 6]], c.green);
+      p([[11, 17], [13, 11], [18, 9], [20, 13], [17, 17]], c.ink);
+      p([[12, 16], [14, 12], [17, 11], [19, 13], [16, 16]], c.mint);
+      p([[10, 18], [5, 17], [2, 13], [7, 13], [11, 16]], c.ink);
+      p([[9, 17], [5, 16], [4, 14], [7, 14], [10, 16]], c.green);
+    } else if (name === 'radio') {
+      width = 14; height = 23;
+      r(3, 0, 2, 7, c.ink); r(2, 7, 11, 16, c.ink); r(3, 8, 9, 14, c.navy);
+      r(5, 5, 3, 2, c.ink); r(6, 6, 1, 1, c.gold);
+      r(4, 10, 7, 5, c.ink); r(5, 11, 5, 3, c.mintLight);
+      r(4, 17, 7, 1, c.metal); r(4, 19, 7, 1, c.metal); r(10, 8, 1, 1, c.coral);
+    } else if (name === 'chart' || name === 'handoff' || name === 'results') {
+      width = 20; height = 28;
+      r(2, 2, 17, 26, c.ink); r(3, 3, 15, 24, c.gold); r(4, 5, 13, 20, c.paper);
+      r(7, 0, 8, 5, c.ink); r(8, 1, 6, 3, c.metal); r(9, 2, 4, 1, c.paper);
+      s.cross(6, 8, c.coral, 5); r(6, 15, 9, 1, c.inkSoft); r(6, 18, 9, 1, c.inkSoft); r(6, 21, 6, 1, c.inkSoft);
+    } else if (name === 'tests') {
+      width = 24; height = 27;
+      r(3, 4, 7, 17, c.ink); r(4, 5, 5, 15, c.paper); r(4, 13, 5, 7, c.coral);
+      r(2, 2, 9, 4, c.ink); r(3, 3, 7, 2, c.coralShade);
+      r(14, 4, 7, 17, c.ink); r(15, 5, 5, 15, c.paper); r(15, 14, 5, 6, c.gold);
+      r(13, 2, 9, 4, c.ink); r(14, 3, 7, 2, c.blue);
+      r(1, 19, 22, 2, c.ink); r(2, 21, 2, 5, c.ink); r(20, 21, 2, 5, c.ink);
+      r(1, 25, 22, 2, c.ink); r(2, 25, 20, 1, c.metal);
+    } else if (name === 'cabinet') {
+      width = 28; height = 38;
+      r(1, 2, 26, 36, c.ink); r(2, 3, 24, 34, c.metalShade); r(3, 4, 21, 31, c.mintLight);
+      r(13, 4, 1, 31, c.inkSoft); r(10, 16, 1, 5, c.ink); r(16, 16, 1, 5, c.ink);
+      r(3, 5, 9, 1, c.paper); r(15, 5, 8, 1, c.paper); r(5, 30, 5, 1, c.mintDark); r(17, 30, 5, 1, c.mintDark);
+    } else if (name === 'desk' || name === 'dispatch') {
+      width = 50; height = 37;
+      p([[1, 16], [20, 6], [49, 21], [30, 31]], c.ink);
+      p([[1, 17], [30, 31], [30, 37], [1, 23]], c.ink);
+      p([[30, 31], [49, 21], [49, 27], [30, 37]], c.ink);
+      p([[2, 17], [30, 30], [47, 21], [20, 7]], c.cream);
+      p([[2, 19], [29, 32], [29, 35], [2, 22]], c.gold);
+      p([[31, 31], [48, 23], [48, 26], [31, 35]], c.mintDark);
+      r(18, 1, 19, 14, c.ink); r(19, 2, 17, 12, c.metal); r(20, 3, 15, 9, c.navy);
+      r(22, 5, 10, 1, c.mintLight); r(22, 7, 8, 1, c.mint); r(22, 9, 11, 1, c.mint);
+      r(26, 14, 2, 3, c.ink); r(22, 17, 10, 1, c.ink);
+      p([[20, 19], [27, 22], [24, 24], [17, 20]], c.metalShade);
+      p([[8, 14], [14, 11], [19, 14], [13, 17]], c.paper);
+      r(40, 14, 6, 10, c.ink); r(41, 16, 4, 7, c.navy); r(41, 17, 3, 2, c.mintLight); r(41, 10, 1, 5, c.ink);
+    } else return null;
+    return { pixels: s.pixels, width, height, anchorX: Math.floor(width / 2), anchorY: height };
+  }
+
+  function paint(ctx, image, x, y, options = {}) {
+    if (!ctx || !image || typeof ctx.fillRect !== 'function') return false;
+    const scale = Math.max(1, Math.floor(Number(options.scale) || 1));
+    const left = Math.round(x) - image.anchorX * scale, top = Math.round(y) - image.anchorY * scale;
+    let color = null;
+    for (const pixel of image.pixels) {
+      if (pixel.color !== color) { color = pixel.color; ctx.fillStyle = color; }
+      ctx.fillRect(left + pixel.x * scale, top + pixel.y * scale, pixel.w * scale, pixel.h * scale);
+    }
+    return true;
+  }
+  function drawPerson(ctx, x, y, options = {}) { return paint(ctx, person(options), x, y, options); }
+  function drawPatient(ctx, x, y, options = {}) { return paint(ctx, patient(options), x, y, options); }
+  function drawProp(ctx, name, x, y, options = {}) {
+    if (name === 'patient' || name === 'bed') return drawPatient(ctx, x, y, options);
+    return paint(ctx, prop(name, options), x, y, options);
+  }
+
+  const iconCache = new Map();
+  function icon(name) {
+    const names = ['person', 'lead', 'assessment', 'airway', 'treatment', 'team', 'patient', 'monitor', 'equipment', 'care', 'tests', 'results', 'handoff', 'chart', 'radio', 'dispatch', 'plant', 'cabinet'];
+    const key = names.includes(name) ? name : 'chart';
+    if (iconCache.has(key)) return iconCache.get(key);
+    const pixels = [];
+    const ctx = { fillStyle: '', fillRect(x, y, w, h) { pixels.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${this.fillStyle}"/>`); } };
+    if (key === 'team') {
+      drawPerson(ctx, 16, 46, { role: 'assessment' });
+      drawPerson(ctx, 48, 46, { role: 'airway' });
+      drawPerson(ctx, 32, 60, { role: 'treatment' });
+    } else if (key === 'person' || uniforms[key]) drawPerson(ctx, 32, 63, { role: key === 'person' ? 'lead' : key, scale: 2 });
+    else if (key === 'patient') drawPatient(ctx, 32, 57);
+    else {
+      const image = prop(key), scale = image && image.width <= 28 && image.height <= 29 ? 2 : 1;
+      if (image) paint(ctx, image, 32, Math.floor((64 + image.height * scale) / 2), { scale });
+    }
+    const svg = `<svg class="pixel-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" role="presentation" focusable="false" shape-rendering="crispEdges">${pixels.join('')}</svg>`;
+    iconCache.set(key, svg); return svg;
+  }
+
+  window.PulsePixel = Object.freeze({ palette, uniforms, drawPerson, drawPatient, drawProp, icon,
+    bounds: Object.freeze({ person: { width: 20, height: 31 }, patient: { width: 58, height: 48 } }) });
+})();

@@ -3,7 +3,7 @@ const CASES = Array.isArray(window.PULSE_CASES) ? window.PULSE_CASES : [];
 const ESCALATIONS = Object.assign({}, window.PULSE_ESCALATIONS || {}, Object.fromEntries(CASES.filter(c=>c.escalation).map(c=>[c.id,c.escalation])));
 const ASSESS=[{id:'airway',label:'Airway & speech',cost:7,group:'Primary'},{id:'breathing',label:'Work of breathing',cost:9,group:'Primary'},{id:'lungs',label:'Auscultate lungs',cost:13,group:'Primary'},{id:'circulation',label:'Pulses & perfusion',cost:10,group:'Primary'},{id:'neuro',label:'Neurologic exam',cost:13,group:'Focused'},{id:'skin',label:'Skin & extremities',cost:9,group:'Focused'},{id:'chest',label:'Chest assessment',cost:11,group:'Focused'},{id:'history',label:'Ask history / medications',cost:15,group:'History'}];
 const TESTS=[{id:'ecg3',label:'3-lead rhythm strip',group:'Monitoring',delay:12,cost:8,kind:'ecg'},{id:'ecg12',label:'12-lead ECG',group:'Monitoring',delay:24,cost:16,kind:'ecg'},{id:'glucose',label:'Finger-stick glucose',group:'Bedside',delay:6,cost:7,kind:'lab'},{id:'chem',label:'Basic metabolic panel',group:'Laboratory',delay:100,cost:11,kind:'lab'},{id:'cbc',label:'Complete blood count',group:'Laboratory',delay:85,cost:11,kind:'lab'},{id:'lactate',label:'Venous lactate',group:'Laboratory',delay:65,cost:10,kind:'lab'},{id:'gas',label:'Blood gas',group:'Laboratory',delay:75,cost:11,kind:'lab'},{id:'troponin',label:'High-sensitivity troponin',group:'Laboratory',delay:130,cost:10,kind:'lab'},{id:'bnp',label:'BNP',group:'Laboratory',delay:150,cost:10,kind:'lab'},{id:'xray',label:'Portable chest X-ray',group:'Imaging',delay:95,cost:13,kind:'xray'}];
-// Orders are carried out by a fictional verified assistance station. There are
+// Orders are carried out by their assigned clinical team member. There are
 // deliberately no procedural instructions or real-world medication doses.
 function entry(id,label,section,group,route,cost,extra={}){return {id,label,section,group,route,cost,...extra}}
 const TREAT=[
@@ -142,7 +142,7 @@ function studyObjectiveSummary(c=getCase()){
 
 function actionLimit(item){return item.maxRepeats||2}
 
-// Case-specific effects. Format: reserve, ΔHR, ΔSBP, ΔRR, ΔSpO2, operator observation.
+// Case-specific effects. Format: reserve, ΔHR, ΔSBP, ΔRR, ΔSpO2, team observation.
 // This is a game model, not a dosing/therapeutic model; avoid assigning benefit to
 // procedures unrelated to the selected fictional case.
 const ADDITIONAL_EFFECTS={
@@ -274,7 +274,7 @@ const niceTime=s=>{let n=Math.floor(Math.max(0,s));return String(Math.floor(n/60
 const getCase=()=>CASES.find(c=>c.id===g?.caseId);
 const GROUPED_LABS={ketones:['ketones'],glucose:['glucose'],chem:['na','k','cl','co2','bun','cr','glucose'],cbc:['wbc','hgb'],lactate:['lactate'],gas:['ph','pco2','co2'],troponin:['troponin'],bnp:['bnp']};
 const CLARIFICATIONS={
- 'assess:lungs':{line:'I have the stethoscope. One side sounds different. What information matters?',choices:[
+ 'assess:lungs':{line:'Confirm a bilateral comparison before I report breath sounds.',choices:[
   ['Compare matching areas on both sides and describe the difference.',true],
   ['Give me an initial impression, then repeat the comparison.', 'cautious'],
   ['Only check whichever side you can reach quickly.',false]]},
@@ -282,11 +282,11 @@ const CLARIFICATIONS={
   ['Use its placement verification before transmitting the tracing.',true],
   ['Send an initial recording and request a verified repeat.', 'cautious'],
   ['Skip setup checks and call the first tracing definitive.',false]]},
- 'test:xray':{line:'The portable unit is here. This patient looks unstable. Should we move them?',choices:[
-  ['Keep the patient in the bay and use the bedside equipment.',true],
-  ['Request a radiology operator to assist at the bedside.', 'cautious'],
+ 'test:xray':{line:'Confirm bedside acquisition or transfer before the imaging study.',choices:[
+  ['Keep the patient in the room and use the bedside equipment.',true],
+  ['Request a radiographer to assist at the bedside.', 'cautious'],
   ['Move the unstable patient to the main imaging suite.',false]]},
- 'treat:cpap':{line:'They keep reaching for the mask. They are frightened. Do you still want it?',choices:[
+ 'treat:cpap':{line:'Confirm the plan for mask tolerance before starting noninvasive support.',choices:[
   ['Coach them, explain the mask, and reassess tolerance.',true],
   ['Take a brief pause and ask for supervised re-attempt.', 'cautious'],
   ['Hold the mask in place regardless of their response.',false]]},
@@ -294,85 +294,48 @@ const CLARIFICATIONS={
   ['Activate the guided specialist-assist check and confirm the patient.',true],
   ['Request an additional remote verification first.', 'cautious'],
   ['Bypass verification to activate it immediately.',false]]},
- 'treat:iv':{line:'The access device wants me to confirm who this patient is. The alarm is distracting.',choices:[
+ 'treat:iv':{line:'Confirm patient identity before vascular access.',choices:[
   ['Check the wristband against the device prompts.',true],
   ['Ask me to read the identifier back before activation.', 'cautious'],
   ['Skip identity verification. We need speed.',false]]},
- 'treat:insulin':{line:'The paired glucose safety check is flashing. Is that part of the order?',choices:[
+ 'treat:insulin':{line:'Confirm the paired glucose safety check with this insulin order.',choices:[
   ['Confirm glucose and use the paired medication protocol.',true],
   ['Hold the order and request a second verification.', 'cautious'],
   ['Skip the paired check and administer now.',false]]},
- 'treat:pressors':{line:'The infusion unit has a safety checklist. The patient is deteriorating.',choices:[
+ 'treat:pressors':{line:'Confirm the infusion safety check before starting the vasopressor.',choices:[
   ['Follow the pump verification prompts with remote support.',true],
   ['Request remote double-check before proceeding.', 'cautious'],
   ['Bypass the checks. Start whatever the unit has loaded.',false]]},
- 'treat:dextrose':{line:'They are confused and may not swallow safely. The unit lists more than one route.',choices:[
+ 'treat:dextrose':{line:'Confirm the ordered glucose route and established access.',choices:[
   ['Use the ordered assisted vascular route and confirm access.',true],
   ['Hold briefly while you verify route and access with me.', 'cautious'],
   ['Try to pour an oral drink into their mouth.',false]]}
 };
 
-// THE OBSERVER — hidden fictional consequence system.
-// Pressure is not rendered to the player. Clinical choices and communication,
-// not random rolls, drive the escalation. Explicit rationale appears at debrief.
-const TRAP_THRESHOLDS=[18,45,95,145];
-const TRAP_SCENES={
-  1:{title:'A sound behind the wall',signal:'ROOM MICROPHONE / UNEXPLAINED NOISE',text:'Three metallic clicks, spaced evenly. The light above the bay shifts to amber. Mara stops speaking for a second.'},
-  2:{title:'The restraint moves',signal:'ROOM FEED / OPERATOR INJURED',text:'A restraint snaps against the console. Mara cries out and pulls back. Her wrist is cut and bruised; she can still work, but her grip is painful.'},
-  3:{title:'The price of a second',signal:'ROOM FEED / SERIOUS HAND TRAUMA',text:'A harsh mechanical snap overwhelms the microphone. Mara screams. When the audio clears, she says one finger is gone. She is conscious and wrapping her injured hand, but fine movements are difficult.'},
-  4:{title:'The line goes quiet',signal:'ROOM FEED / SIGNAL LOST',text:'The overhead warning light goes solid red. Mara calls for you, a mechanism slams, and the headset drops. The room microphone is silent. The operator is unresponsive.'}
-};
-function trapAudit(cause,delta){if(!g?.trap)return;g.trap.audit.push({time:g.time,cause,delta});}
-function playTrapCue(stage){if(!audioOn||!audioCtx)return;try{const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(stage>=3?108:180,now);osc.frequency.exponentialRampToValueAtTime(stage>=3?44:82,now+.32);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.048,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.4);osc.connect(gain).connect(audioCtx.destination);osc.start(now);osc.stop(now+.42)}catch(e){}}
-function changeTrapPressure(points,cause){
- if(!g||g.finished||!g.trap||g.mode==='study')return;
- const trap=g.trap;
- if(points>0)trapAudit(cause,points);
- trap.pressure=clamp(trap.pressure+points,0,200);
- let newStage=trap.stage;
- TRAP_THRESHOLDS.forEach((threshold,index)=>{if(trap.pressure>=threshold)newStage=Math.max(newStage,index+1)});
- if(newStage<=trap.stage)return;
- trap.stage=newStage;
- const scene=TRAP_SCENES[newStage];
- trap.incidents.push({stage:newStage,time:g.time,summary:scene.title});
- record('Room feed: '+scene.signal.toLowerCase()+'.',newStage>=2?'bad':'warn');
- if(newStage===1){
-   addDialogue('MARA','Did you hear that? Something in the wall just moved.');
-   g.lastClinicalEvent='An unfamiliar mechanical noise came from the bay.';
-   g.lastClinicalEventAt=g.time;
-   playTrapCue(newStage);
-   return;
- }
- if(newStage===2){g.operator.injury='wrist';g.operator.composure=clamp(g.operator.composure-20,0,100);addDialogue('MARA','My wrist—there is blood on my sleeve. I can still move my hand.');}
- else if(newStage===3){g.operator.injury='finger';g.operator.composure=clamp(g.operator.composure-34,0,100);addDialogue('MARA','I lost a finger. Please, please stay on the line. I can still try.');}
- else if(newStage===4){g.operator.injury='fatal';g.operator.composure=0;addDialogue('ROOM MICROPHONE','A sudden impact. Audio link lost.');}
- trap.notice={stage:newStage,...scene};
- trap.hold=true;
- playTrapCue(newStage);
- if(newStage===4)finish('operator_fatal');
+// Clinical tasks have an explicit team owner. The player remains team lead.
+const TEAM_ROLES=Object.freeze([
+ {id:'assessment',label:'Assessment clinician',short:'Assessment',duties:'Examination, diagnostics and reassessment'},
+ {id:'airway',label:'Airway clinician',short:'Airway',duties:'Airway, breathing and respiratory support'},
+ {id:'treatment',label:'Treatment clinician',short:'Treatment',duties:'Access, medications and interventions'}
+]);
+function taskAssignee(kind,id){
+ if(kind==='assess')return ['airway','breathing','lungs','airway_device'].includes(id)?'airway':'assessment';
+ if(kind==='test')return 'assessment';
+ const item=TREAT.find(x=>x.id===id);
+ if(item?.group==='AIRWAY'||item?.route==='NEB'||['capno','newborn_ventilation','gentle_nasal_suction','paced_breathing'].includes(id))return 'airway';
+ if(['recheck','neuro_recheck','telemetry','plr'].includes(id)||item?.group==='ESCALATE')return 'assessment';
+ return 'treatment';
 }
-function acknowledgeTrap(){
- if(!g?.trap?.notice)return;
- g.trap.notice=null;g.trap.hold=false;
- lastFrameTime=performance.now();render();
-}
-function trapOverlay(){
- if(!g?.trap?.notice)return '';
- const scene=g.trap.notice,terminal=scene.stage===4;
- return `<div class="overlay trap-overlay"><section class="modal trap-modal" role="alertdialog" aria-modal="true" aria-label="Room emergency"><div class="trap-top"><span class="trap-indicator">●</span><span>${esc(scene.signal)}</span></div><div class="trap-glyph" aria-hidden="true">${terminal?'⊘':scene.stage===3?'✦':'⌁'}</div><h2>${esc(scene.title)}</h2><p>${esc(scene.text)}</p><div class="trap-outcome">${terminal?'RELAY LOST · CASE TERMINATED':scene.stage===3?'OPERATOR STATUS: CONSCIOUS / HAND FUNCTION IMPAIRED':'OPERATOR STATUS: CONSCIOUS / INJURED'}</div><button class="btn solid full" type="button" onclick="acknowledgeTrap()">${terminal?'OPEN THE FINAL RECORD':'RETURN TO THE RELAY'} ↗</button><p class="trap-fiction">BAY 04 / AUDIO RECORDING RECOVERED</p></section></div>`;
-}
-function operatorCondition(){
- const i=g?.operator?.injury;
- return i==='finger'?'Serious hand injury · fine motor tasks impaired':i==='wrist'?'Wrist injury · grip painful':'Open audio link · inexperienced';
-}
-function roomCondition(){
- if(g?.mode==='study')return 'Study session. Mara is at the bedside; clinical changes and responses are recorded for your debrief.';
- if(!g?.trap?.stage)return 'The bay is quiet except for monitors and ventilation. Mara can see sealed, numbered machinery behind the observation glass.';
- if(g.trap.stage===1)return 'An amber indicator is blinking behind the observation glass. The source of the mechanical clicks is unknown.';
- if(g.trap.stage===2)return 'Mara has wrapped her cut wrist. The amber indicator remains lit.';
- if(g.trap.stage>=3)return 'Mara is working one-handed with a makeshift dressing. The room is otherwise silent.';
- return '';
-}
+function teamRole(task=g?.activeTask){const id=task?.assignee||(task?.kind?taskAssignee(task.kind,task.id):'assessment');return TEAM_ROLES.find(member=>member.id===id)||TEAM_ROLES[0]}
+function teamSpeaker(task=g?.activeTask){return teamRole(task).short.toUpperCase()}
+function teamRoster(){return `<div class="team-roster" aria-label="Clinical team roles">${(g.team?.members||TEAM_ROLES).map(member=>{const active=g.activeTask?.assignee===member.id?g.activeTask:null;const queued=g.queue.filter(task=>task.assignee===member.id).length;const state=active?(active.status==='clarify'?'Awaiting your confirmation':'Working'):(queued?'Next in task queue':'Ready');return `<div class="team-member ${active?'is-working':''} ${active?.status==='clarify'?'needs-answer':''}" data-role="${member.id}"><span class="team-role-icon" aria-hidden="true">${window.PulsePixel?.icon?.(member.id)||''}</span><div><b class="team-member-role">${esc(member.label)}</b><span class="team-member-state">${state}</span><small>${esc(member.duties)}</small></div></div>`}).join('')}</div>`}
+// Retained compatibility hooks for older saved/test integrations. Team play has
+// no operator-injury system; errors remain in the patient-care record.
+function changeTrapPressure(){return false}
+function acknowledgeTrap(){if(g?.trap){g.trap.notice=null;g.trap.hold=false}}
+function trapOverlay(){return ''}
+function operatorCondition(){return 'Assessment · Airway · Treatment · You lead the team'}
+function roomCondition(){return 'The clinical team is with the patient. Findings, interventions and responses are recorded for the debrief.'}
 
 function addDialogue(speaker,message){if(!g)return;g.comms.push({speaker,message,time:g.time});if(g.comms.length>16)g.comms.shift()}
 function record(message,type='info'){if(!g)return;g.events.unshift({time:g.time,message,type});if(g.events.length>100)g.events.length=100}
@@ -413,35 +376,35 @@ function beginScenario(caseId=null,assignment=null){
  const encounterMode=assignment?.mode==='rush'?'rush':assignment?.mode==='study'?'study':mode;
  careDraft=null;modal=null;modalSampleIndex=null;nextTaskId=1;
  storage.setItem('pulseLastCaseId',c.id);
- g={caseId:c.id,mode:encounterMode,studyTopicRevealed:assignment?!!assignment.studyTopicRevealed:!!window.StudyLibrary?.isFocused?.(),time:0,stability:c.stability,vitals:{...c.vitals},ecgType:c.ecg,labs:{...c.labs},exam:{...c.exam},testReports:{...c.testReports},tab:'room',resultsTab:'labs',careSection:'med',registerFilters:{},registerQueries:{},observations:[],events:[],ordered:{},testHistory:{},reports:{},performed:[],effectiveActions:[],actionHistory:[],reassessments:[],lastTherapeuticAt:-1,treatmentSequence:0,actionCounts:{},lastActionAt:{},errors:[],score:0,seenEscalation:false,lastClinicalEvent:'',lastClinicalEventAt:-1000,workingDx:'',paused:false,finished:false,finishReason:'',operator:{name:'Mara',composure:72,lastSupport:-1000,misses:0,injury:'none'},trap:{pressure:0,stage:0,hold:false,notice:null,audit:[],incidents:[]},comms:[],queue:[],activeTask:null,completedTasks:[],caseID:'04',alarmState:false,monitorOn:false};
+ g={caseId:c.id,mode:encounterMode,studyTopicRevealed:assignment?!!assignment.studyTopicRevealed:!!window.StudyLibrary?.isFocused?.(),time:0,stability:c.stability,vitals:{...c.vitals},ecgType:c.ecg,labs:{...c.labs},exam:{...c.exam},testReports:{...c.testReports},tab:'room',resultsTab:'labs',careSection:'med',registerFilters:{},registerQueries:{},observations:[],events:[],ordered:{},testHistory:{},reports:{},performed:[],effectiveActions:[],actionHistory:[],reassessments:[],lastTherapeuticAt:-1,treatmentSequence:0,actionCounts:{},lastActionAt:{},errors:[],score:0,seenEscalation:false,lastClinicalEvent:'',lastClinicalEventAt:-1000,workingDx:'',paused:false,finished:false,finishReason:'',team:{members:TEAM_ROLES.map(member=>({...member,completed:0})),lastBrief:-1000,communicationErrors:0},trap:{pressure:0,stage:0,hold:false,notice:null,audit:[],incidents:[]},comms:[],queue:[],activeTask:null,completedTasks:[],heldTasks:[],caseID:'04',alarmState:false,monitorOn:false};
  window.PulseGame?.reset(c.id);
- addDialogue('MARA','I can hear you. I am at the bedside and ready for your instructions.');
- addDialogue('SYSTEM',g.mode==='study'?'Study session. Clinical changes continue; pause whenever you need.':'Challenge session. All bedside tasks require relay.');
- record('Remote link connected. Bedside assessment is available.');
- initMonitorTimeline();lastFrameTime=performance.now();render();window.scrollTo(0,0);toast('Connection open. Assess the patient.','good');return true;
+ addDialogue('TEAM','Assessment, airway and treatment clinicians are at the bedside. You are the team lead. Assign the next priority.');
+ addDialogue('SYSTEM',g.mode==='study'?'Study session. Clinical changes continue; pause whenever you need.':'Challenge session. Clinical time runs faster. Team members acknowledge and carry out your orders.');
+ record('Clinical team ready. Bedside assessment is available.');
+ initMonitorTimeline();lastFrameTime=performance.now();render();window.scrollTo(0,0);toast('Team ready. Assess the patient.','good');return true;
 }
 function home(){if(window.StudyLibrary?.renderHome)return window.StudyLibrary.renderHome();return `<div class="boot-frame">
-<header class="appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>CLINICAL RELAY SYSTEM</small></div><span class="station-id">STATION 04 <i class="signal-bullet"></i> AVAILABLE</span></div></header>
+<header class="appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>CLINICAL TEAM SIM</small></div><span class="station-id">STATION 04 <i class="signal-bullet"></i> AVAILABLE</span></div></header>
 <main class="boot-main">
 <div class="boot-rule"><span>OPERATIONS RECORD / 04</span><span>UNCLASSIFIED INTAKE</span></div>
 <div class="boot-grid"><section class="boot-primary">
 <div class="boot-stamp">INBOUND TRANSMISSION <span class="signal-bullet"></span></div>
 <h1>UNKNOWN<br>PATIENT.</h1>
-<div class="boot-statement">Remote bedside relay.<br>Unknown patient.</div>
-<p class="boot-copy">A patient is inside Bay 04. Mara is untrained and can only act on your instructions. Diagnose through the workstation, manage the radio, and decide what happens next.</p>
+<div class="boot-statement">Lead your clinical team.<br>Unknown patient.</div>
+<p class="boot-copy">Lead an assessment, airway and treatment team through a patient encounter. Review dispatch, examine the patient, assign care and reassess the response.</p>
 <div class="boot-setting"><span>SIMULATION SPEED</span><div class="boot-toggle" aria-label="Simulation speed"><button class="${mode==='rush'?'current':''}" onclick="chooseMode('rush')">RUSH <small>2.2×</small></button><button class="${mode==='study'?'current':''}" onclick="chooseMode('study')">STUDY <small>0.85×</small></button></div></div>
-<button class="boot-enter" onclick="startCase()"><span>CONNECT TO BAY 04</span><span>ENTER &gt;</span></button>
-<div class="boot-foot">${CASES.length} UNKNOWN ENCOUNTERS <span>·</span> PATHOLOGY CONCEALED <span>·</span> LIVE RELAY</div>
+<button class="boot-enter" onclick="startCase()"><span>REVIEW DISPATCH</span><span>ENTER &gt;</span></button>
+<div class="boot-foot">${CASES.length} UNKNOWN ENCOUNTERS <span>·</span> PATHOLOGY CONCEALED <span>·</span> TEAM CARE</div>
 </section>
 <aside class="boot-aside"><div class="boot-aside-label">INCOMING FIELD REPORT</div>
-<div class="redacted-form"><div><span>CASE NUMBER</span><b>04 / PENDING</b></div><div><span>PATIENT</span><b class="redacted">WITHHELD UNTIL CONNECT</b></div><div><span>DIAGNOSIS</span><b class="redacted">UNAVAILABLE</b></div><div><span>RESPONSIBLE OPERATOR</span><b>MARA // NO MEDICAL TRAINING</b></div><div><span>MONITOR LINK</span><b>STANDBY</b></div></div>
-<div class="boot-caution"><span>NOTICE</span><p>Orders are transmitted through an inexperienced person. Clinical choices and unclear communication have consequences. This is a fictional game, not a procedural guide.</p></div>
+<div class="redacted-form"><div><span>CASE NUMBER</span><b>04 / PENDING</b></div><div><span>PATIENT</span><b class="redacted">WITHHELD UNTIL CONNECT</b></div><div><span>DIAGNOSIS</span><b class="redacted">UNAVAILABLE</b></div><div><span>CLINICAL TEAM</span><b>ASSESSMENT / AIRWAY / TREATMENT</b></div><div><span>MONITOR LINK</span><b>STANDBY</b></div></div>
+<div class="boot-caution"><span>NOTICE</span><p>Your clinical team acknowledges assigned tasks and reports findings. Clinical choices and delays affect the patient. This is a fictional study game.</p></div>
 <div class="boot-index">P/C—04 / CLINICAL WORKSTATION<br>NO DIAGNOSIS PROVIDED</div>
 </aside></div>
 </main></div>`}
 function statusText(){if(getCase().arrest)return goalDone('compressions')?'Arrest · resuscitation ongoing':'Cardiac arrest';return g.stability>=78?'Stabilizing':g.stability>=54?'Unstable':g.stability>=29?'Declining':'Critical'}
 function statusColor(){return getCase().arrest||g.stability<30?'var(--red)':g.stability<54?'var(--amber)':'var(--mint)'}
-function topbar(){return `<header class="appbar" id="work-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>RELAY CONTROL / 04</small></div><div class="top-meta"><span class="top-mode">${g.mode==='rush'?'RUSH / 2.2×':'STUDY / 0.85×'}</span>${g.finished?'<span class="top-mode">SESSION CLOSED</span>':`<button class="top-pause" onclick="togglePause()">${g.paused?'RESUME':'PAUSE'} <span aria-hidden="true">${g.paused?'▶':'II'}</span></button>`}</div></div></header>`}
+function topbar(){return `<header class="appbar" id="work-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>TEAM CONTROL / 04</small></div><div class="top-meta"><span class="top-mode">${g.mode==='rush'?'RUSH / 2.2×':'STUDY / 0.85×'}</span>${g.finished?'<span class="top-mode">SESSION CLOSED</span>':`<button class="top-pause" onclick="togglePause()">${g.paused?'RESUME':'PAUSE'} <span aria-hidden="true">${g.paused?'▶':'II'}</span></button>`}</div></div></header>`}
 // All displayed values and signals are fictional. EtCO2 is a scenario model,
 // not an independently measured parameter or a diagnostic-quality capnogram.
 function demoEtCO2(){if(!g)return 0;const c=getCase();const base=(g.labs.pco2||40)-(c.id==='c3'||c.id==='c6'?15:5);return Math.round(clamp(g.vitals.etco2??(base+(g.stability-c.stability)*.1-(g.vitals.rr-c.vitals.rr)*.12),0,100))}
@@ -463,22 +426,25 @@ function monitorHTML(){return `<section class="panel monitor ${g.monitorOn?'on':
 <div class="monitor-rack" aria-label="Simulated telemetry overview">${telemetryTraceCard('ecg','II','ECG','hr')}${telemetryTraceCard('pleth','SpO₂','PLETH','spo2')}${telemetryTraceCard('capno','CO₂','CAPNO','etco2')}${telemetryTraceCard('resp','RESP','IMPEDANCE','rr')}${metricCard('bp')}${metricCard('temp')}</div>
 <div class="monitor-disclaimer"><span class="sim-pill">${g.monitorOn?'SIM':'STANDBY'}</span>${g.monitorOn?' Signals active. NIBP intermittent.':' Telemetry idle until enabled.'}</div></section>`}
 
-function renderOperator(){const op=g.operator,active=g.activeTask;const comms=g.comms.slice(-3);const stressed=op.composure<32;const injury=op.injury!=='none';return `<section class="panel operator" id="operator-console" aria-label="Operator relay"><div class="module-head operator-top"><div><div class="module-kicker">02 / RADIO LINK · BAY 04</div><div class="module-heading">MARA <span class="minor">/ BEDSIDE OPERATOR</span></div></div><span class="module-on-air ${stressed||injury?'degraded':''}"><i class="signal-bullet"></i>${injury?'INJURED':stressed?'UNSTEADY':'CONNECTED'}</span></div>
-<div class="radio-line"><span class="radio-port">CH 01 / AUDIO</span><span class="radio-state">${esc(operatorCondition())}</span></div>
-<div class="operator-history" id="operator-history" aria-label="Recent radio traffic">${comms.map(x=>`<div class="transcript-line ${x.speaker==='MARA'?'from-mara':''}"><span class="transcript-id">${esc(x.speaker)}</span><span class="transcript-time">${niceTime(x.time)}</span><span class="transcript-message">${esc(x.message)}</span></div>`).join('')}</div>
+function renderOperator(){const active=g.activeTask;const comms=g.comms.slice(-5);return `<section class="panel operator" id="operator-console" aria-label="Clinical team"><div class="module-head operator-top"><div><div class="module-kicker">PATIENT ROOM 04</div><div class="module-heading">CLINICAL TEAM <span class="minor">/ YOU LEAD</span></div></div><span class="module-on-air"><i class="signal-bullet"></i>${active?'TASK ACTIVE':'READY'}</span></div>
+${teamRoster()}
+<div class="radio-line"><span class="radio-port">TEAM COMMUNICATION</span><span class="radio-state">Closed-loop orders</span></div>
+<div class="operator-history" id="operator-history" aria-label="Recent team communication">${comms.map(x=>`<div class="transcript-line ${x.speaker!=='YOU'&&x.speaker!=='SYSTEM'?'from-team':''}"><span class="transcript-id">${esc(x.speaker)}</span><span class="transcript-time">${niceTime(x.time)}</span><span class="transcript-message">${esc(x.message)}</span></div>`).join('')}</div>
 <div class="operator-task ${active?.status==='clarify'?'needs-answer':''}">
-${active?`<div class="task-meta"><span>${active.status==='clarify'?'REPLY REQUIRED':'TRANSMITTED / IN PROGRESS'}</span><span>${esc(active.kind).toUpperCase()}</span></div><div class="task-title">${esc(active.label)}</div>
-${active.status==='clarify'?`<div class="challenge"><p><span>MARA /</span> “${esc(active.prompt.line)}”</p><div class="challenge-choices">${active.prompt.choices.map((x,i)=>`<button class="decision-choice" onclick="resolveChoice(${i})"><span class="choice-num">${String(i+1).padStart(2,'0')}</span><span class="choice-copy">${esc(x[0])}</span><span class="choice-send">SEND</span></button>`).join('')}</div><button class="abort-task" onclick="abortTask()">CANCEL REQUEST / RETURN TO STANDBY</button></div>`:
-`<div class="progress"><div id="task-progress" style="width:${clamp(100*(g.time-active.started)/(active.finishAt-active.started),0,100)}%"></div></div><div class="task-remaining" id="task-remaining">EXECUTION EST. ${niceTime(active.finishAt-g.time)}</div>`}`:
-`<div class="task-meta"><span>RELATIONSHIP / OPEN</span><span>QUEUE CLEAR</span></div><div class="task-title standby-copy">Waiting for instruction.</div>`}</div>
-${g.queue.length?`<div class="queue-line"><span>QUEUE ${g.queue.length}/3</span><div class="queue-items">${g.queue.map(t=>`<div><span>${esc(t.label)}</span><button onclick="cancelQueuedTask(${t.uid})" aria-label="Cancel queued ${esc(t.label)}">REMOVE</button></div>`).join('')}</div></div>`:''}
-<div class="com-actions"><button class="btn small" onclick="reassureOperator()">REASSURE</button><button class="btn small ghost" onclick="repeatCommand()" ${!active?'disabled':''}>REPEAT ORDER</button><button class="btn small ghost" onclick="toggleAudio()">AUDIO ${audioOn?'ON':'OFF'}</button></div></section>`}
+${active?`<div class="task-meta"><span>${active.status==='clarify'?'CONFIRMATION REQUIRED':'IN PROGRESS'}</span><span>${esc(teamRole(active).short).toUpperCase()}</span></div><div class="task-title">${esc(active.label)}</div>
+${active.status==='clarify'?`<div class="challenge">${active.safetyHold?'<p class="warning">Order held. Correct the safety concern before the team proceeds.</p>':''}<p><span>${esc(teamSpeaker(active))} /</span> “${esc(active.prompt.line)}”</p><div class="challenge-choices">${active.prompt.choices.map((x,i)=>`<button class="decision-choice" onclick="resolveChoice(${i})"><span class="choice-num">${String(i+1).padStart(2,'0')}</span><span class="choice-copy">${esc(x[0])}</span><span class="choice-send">CONFIRM</span></button>`).join('')}</div><button class="abort-task" onclick="abortTask()">CANCEL UNSTARTED ORDER</button></div>`:
+`<div class="progress"><div id="task-progress" style="width:${clamp(100*(g.time-active.started)/(active.finishAt-active.started),0,100)}%"></div></div><div class="task-remaining" id="task-remaining">EST. ${niceTime(active.finishAt-g.time)} REMAINING</div>`}`:
+`<div class="task-meta"><span>TEAM READY</span><span>QUEUE CLEAR</span></div><div class="task-title standby-copy">Assign the next clinical priority.</div>`}</div>
+${g.queue.length?`<div class="queue-line"><span>QUEUED ${g.queue.length}/3</span><div class="queue-items">${g.queue.map(t=>`<div><span>${esc(t.label)}<small class="team-queue-role">${esc(teamRole(t).label)}</small></span><button onclick="cancelQueuedTask(${t.uid})" aria-label="Cancel queued ${esc(t.label)}">REMOVE</button></div>`).join('')}</div></div>`:''}
+<p class="tiny team-queue-note">Bedside tasks run in priority order. Each clinician owns the task assigned to their role.</p>
+<div class="com-actions"><button class="btn small" onclick="briefTeam()">TEAM BRIEF</button><button class="btn small ghost" onclick="repeatCommand()" ${!active?'disabled':''}>REPEAT ORDER</button><button class="btn small ghost" onclick="toggleAudio()">AUDIO ${audioOn?'ON':'OFF'}</button></div></section>`}
+
 const NAV=[['room','CASE','01'],['exam','EXAM','02'],['orders','TESTS','03'],['results','RESULTS','04'],['care','CARE','05'],['chart','CHART','06']];
 function navButtons(){return NAV.map(([id,label,symbol])=>`<button type="button" class="tab ${g.tab===id?'active':''}" onclick="switchTab('${id}')" aria-current="${g.tab===id?'page':'false'}"><span class="symbol">${symbol}</span><span class="nav-text">${label}</span>${id==='results'&&TESTS.some(t=>g.ordered[t.id]&&g.ordered[t.id].ready<=g.time)?'<i class="nav-pip"></i>':''}</button>`).join('')}
 function readyResultsCount(){return TESTS.filter(t=>g.ordered[t.id]&&g.ordered[t.id].ready<=g.time).length}
 function liveTaskCount(){return g.queue.length+(g.activeTask?1:0)}
-function deskStatus(){return `<div class="desk-statusbar"><div class="desk-stat"><span>RELAY</span><b>${g.activeTask?(g.activeTask.status==='clarify'?'REPLY REQUIRED':'TASK LIVE'):'STANDBY'}</b><small>${g.activeTask?esc(g.activeTask.label):'Queue clear'}</small></div><div class="desk-stat"><span>QUEUE</span><b>${String(liveTaskCount()).padStart(2,'0')}</b><small>${g.queue.length} waiting</small></div><div class="desk-stat"><span>RESULTS</span><b>${String(readyResultsCount()).padStart(2,'0')}</b><small>${Object.keys(g.ordered).length} ordered</small></div><div class="desk-stat"><span>STATUS</span><b style="color:${statusColor()}">${statusText().toUpperCase()}</b><small>${Math.round(g.stability)}% reserve</small></div></div>`}
-function miniTelemetry(){return `<div id="telemetry-mini" class="telemetry-mini" hidden aria-label="Floating patient vitals"><span>HR <strong class="mono" id="mini-hr">${vitalDisplay('hr').value}</strong></span><span>SpO₂ <strong class="mono" id="mini-spo2">${vitalDisplay('spo2').value}</strong></span><span>BP <strong class="mono" id="mini-bp">${vitalDisplay('bp').value}</strong></span><span>RR <strong class="mono" id="mini-rr">${vitalDisplay('rr').value}</strong></span><button class="mini-jump" type="button" onclick="jumpToMonitor()" aria-label="Return to patient monitor">↑</button></div><div id="operator-alert" class="operator-alert" hidden><button type="button" onclick="jumpToOperator()"><span class="lamp" style="background:var(--amber)"></span><b>Mara needs an answer</b><span>Open relay ↑</span></button></div>`}
+function deskStatus(){return `<div class="desk-statusbar"><div class="desk-stat"><span>TEAM</span><b>${g.activeTask?(g.activeTask.status==='clarify'?'REPLY REQUIRED':'TASK LIVE'):'STANDBY'}</b><small>${g.activeTask?esc(teamRole().short+' · '+g.activeTask.label):'Queue clear'}</small></div><div class="desk-stat"><span>QUEUE</span><b>${String(liveTaskCount()).padStart(2,'0')}</b><small>${g.queue.length} waiting</small></div><div class="desk-stat"><span>RESULTS</span><b>${String(readyResultsCount()).padStart(2,'0')}</b><small>${Object.keys(g.ordered).length} ordered</small></div><div class="desk-stat"><span>STATUS</span><b style="color:${statusColor()}">${statusText().toUpperCase()}</b><small>${Math.round(g.stability)}% reserve</small></div></div>`}
+function miniTelemetry(){return `<div id="telemetry-mini" class="telemetry-mini" hidden aria-label="Floating patient vitals"><span>HR <strong class="mono" id="mini-hr">${vitalDisplay('hr').value}</strong></span><span>SpO₂ <strong class="mono" id="mini-spo2">${vitalDisplay('spo2').value}</strong></span><span>BP <strong class="mono" id="mini-bp">${vitalDisplay('bp').value}</strong></span><span>RR <strong class="mono" id="mini-rr">${vitalDisplay('rr').value}</strong></span><button class="mini-jump" type="button" onclick="jumpToMonitor()" aria-label="Return to patient monitor">↑</button></div><div id="operator-alert" class="operator-alert" hidden><button type="button" onclick="jumpToOperator()"><span class="lamp" style="background:var(--amber)"></span><b>Your team needs confirmation</b><span>Open team</span></button></div>`}
 function jumpToOperator(){if(window.PulseGame&&g&&!g.finished){window.PulseGame.open('relay');return}const op=document.querySelector('.operator');if(op)window.scrollTo({top:Math.max(0,window.scrollY+op.getBoundingClientRect().top-105),behavior:'auto'})}
 function jumpToMonitor(){if(window.PulseGame&&g&&!g.finished){window.PulseGame.open('monitor');return}const op=document.querySelector('.monitor');if(op)window.scrollTo({top:Math.max(0,window.scrollY+op.getBoundingClientRect().top-105),behavior:'auto'})}
 function powerMonitor(force){if(!g||g.finished)return;const next=typeof force==='boolean'?force:!g.monitorOn;if(next===g.monitorOn)return;g.monitorOn=next;if(next){record('Telemetry feed enabled.');toast('Telemetry activated.','good');}else{record('Telemetry feed placed in standby.');toast('Telemetry paused.');}render()}
@@ -488,7 +454,7 @@ function mainCase(){const c=getCase();if(window.PulseGame)return window.PulseGam
 function eventList(n){return g.events.slice(0,n).map(x=>`<div class="activity"><span class="stamp mono">${niceTime(x.time)}</span><span class="body">${esc(x.message)}</span></div>`).join('')||'<p class="tiny">No events yet.</p>'}
 function switchTab(id){if(!g||g.finished)return;g.tab=id;if(window.PulseGame){window.PulseGame.open('clinical',id);return}render();if(window.matchMedia('(max-width:790px)').matches){const pane=document.querySelector('.desk');if(pane){const top=Math.max(0,window.scrollY+pane.getBoundingClientRect().top-105);window.scrollTo({top,behavior:'auto'})}}}
 function tabContent(){switch(g.tab){case 'room':return room();case 'exam':return exam();case 'orders':return orders();case 'results':return results();case 'care':return care();case 'chart':return chart();default:return room()}}
-function room(){const c=getCase();return `<div class="room-grid"><div class="room-main"><div class="case-record"><div class="record-line"><span>DISPATCH NOTES</span><span class="mono">${niceTime(g.time)}</span></div><div class="dispatch-copy">${esc(window.PulseDispatch?window.PulseDispatch.notesFor(c).report:c.report)}</div><div class="record-line secondary"><span>ON APPROACH</span><span>INITIAL IMPRESSION</span></div><div class="dispatch-copy">${esc(c.arrival)}</div><div class="record-line secondary"><span>RELAY OPERATOR</span><span>MARA / UNTRAINED</span></div><div class="record-line secondary"><span>CLINICAL STATE</span><span id="case-record-status">${statusText().toUpperCase()}</span></div></div><div class="room-register panel-lite"><div class="register-head"><div><span class="module-kicker">DIRECT ACCESS / FIRST CONTACT</span><h3>Transmit an instruction</h3></div><span class="register-sub">COMMON STARTING TASKS</span></div><div class="quick-command-list">${[{kind:'assess',id:'airway',text:'Assess airway and speech'},{kind:'assess',id:'breathing',text:'Check work of breathing'},{kind:'assess',id:'circulation',text:'Check pulses and perfusion'},{kind:'test',id:'glucose',text:'Obtain bedside glucose'},{kind:'test',id:'ecg12',text:'Record a 12-lead ECG'}].map((q,i)=>`<button class="quick-command" onclick="${q.kind==='test'?`testClick('${q.id}')`:`queueCommand('${q.kind}','${q.id}')`}"><span class="quick-no">${String(i+1).padStart(2,'0')}</span><span>${q.text}</span><span class="quick-chevron">→</span></button>`).join('')}</div></div></div><aside class="room-side"><div class="relay-snapshot"><div class="feed-title"><span>RELAY SNAPSHOT</span><span>${g.activeTask?(g.activeTask.status==='clarify'?'REPLY REQUIRED':'TASK LIVE'):'STANDBY'}</span></div><div class="relay-brief">${g.activeTask?`<strong>${esc(g.activeTask.label)}</strong><p>${g.activeTask.status==='clarify'?'Mara is waiting for a response in the radio console.':'Transmission is in progress. Open the relay panel to monitor execution.'}</p>`:`<strong>Queue clear.</strong><p>Mara is waiting for a bedside instruction. Use the quick commands or open Exam, Tests, or Care to build the next step.</p>`}</div>${g.queue.length?`<div class="relay-queue"><span>QUEUED NEXT</span><ul>${g.queue.map(t=>`<li>${esc(t.label)}</li>`).join('')}</ul></div>`:''}</div><div class="case-lower"><div class="feed-title"><span>ROOM AUDIO / LIVE</span><button onclick="jumpToOperator()">OPEN RELAY ↗</button></div><div class="ambient-line">${esc(roomCondition())}</div><div class="feed-title"><span>EVENT REGISTER</span><span>${g.events.length} ENTRIES</span></div>${eventList(8)}</div></aside></div>`}
+function room(){const c=getCase();return `<div class="room-grid"><div class="room-main"><div class="case-record"><div class="record-line"><span>DISPATCH NOTES</span><span class="mono">${niceTime(g.time)}</span></div><div class="dispatch-copy">${esc(window.PulseDispatch?window.PulseDispatch.notesFor(c).report:c.report)}</div><div class="record-line secondary"><span>ON APPROACH</span><span>INITIAL IMPRESSION</span></div><div class="dispatch-copy">${esc(c.arrival)}</div><div class="record-line secondary"><span>CLINICAL TEAM</span><span>ASSESSMENT / AIRWAY / TREATMENT</span></div><div class="record-line secondary"><span>CLINICAL STATE</span><span id="case-record-status">${statusText().toUpperCase()}</span></div></div><div class="room-register panel-lite"><div class="register-head"><div><span class="module-kicker">DIRECT ACCESS / FIRST CONTACT</span><h3>Assign a clinical task</h3></div><span class="register-sub">COMMON STARTING TASKS</span></div><div class="quick-command-list">${[{kind:'assess',id:'airway',text:'Assess airway and speech'},{kind:'assess',id:'breathing',text:'Check work of breathing'},{kind:'assess',id:'circulation',text:'Check pulses and perfusion'},{kind:'test',id:'glucose',text:'Obtain bedside glucose'},{kind:'test',id:'ecg12',text:'Record a 12-lead ECG'}].map((q,i)=>`<button class="quick-command" onclick="${q.kind==='test'?`testClick('${q.id}')`:`queueCommand('${q.kind}','${q.id}')`}"><span class="quick-no">${String(i+1).padStart(2,'0')}</span><span>${q.text}</span><span class="quick-chevron">→</span></button>`).join('')}</div></div></div><aside class="room-side"><div class="relay-snapshot"><div class="feed-title"><span>TEAM STATUS</span><span>${g.activeTask?(g.activeTask.status==='clarify'?'REPLY REQUIRED':'TASK LIVE'):'STANDBY'}</span></div><div class="relay-brief">${g.activeTask?`<strong>${esc(g.activeTask.label)}</strong><p>${g.activeTask.status==='clarify'?'The assigned clinician is waiting for your confirmation in the team panel.':'The assigned clinician is working. Open the team panel to review the task.'}</p>`:`<strong>Queue clear.</strong><p>Your assessment, airway and treatment clinicians are ready. Use Exam, Tests or Care to assign the next priority.</p>`}</div>${g.queue.length?`<div class="relay-queue"><span>QUEUED NEXT</span><ul>${g.queue.map(t=>`<li>${esc(teamRole(t).short)} · ${esc(t.label)}</li>`).join('')}</ul></div>`:''}</div><div class="case-lower"><div class="feed-title"><span>PATIENT ROOM / LIVE</span><button onclick="jumpToOperator()">OPEN TEAM</button></div><div class="ambient-line">${esc(roomCondition())}</div><div class="feed-title"><span>EVENT REGISTER</span><span>${g.events.length} ENTRIES</span></div>${eventList(8)}</div></aside></div>`}
 function taskOf(kind,id){return (g.activeTask&&g.activeTask.kind===kind&&g.activeTask.id===id)||g.queue.some(x=>x.kind===kind&&x.id===id)}
 function registerQueryKey(kind){return kind==='treat'?'treat-'+(g.careSection||'med'):kind}
 function registerQuery(kind){return (g.registerQueries?.[registerQueryKey(kind)]||'').trim().toLowerCase()}
@@ -498,9 +464,9 @@ function actionButton(kind,item){
  const list=kind==='assess'?ASSESS:kind==='test'?TESTS:TREAT;
  const index=String(list.findIndex(x=>x.id===id)+1).padStart(2,'0');
  let detail='';
- if(kind==='assess')detail=done?'REPEAT EXAM / COMPARE FINDINGS':queued?'RELAY PROCESSING':`EST. ${item.cost} SEC`;
- else if(kind==='test')detail=ready?'REPORT AVAILABLE':done?`ETA ${niceTime(g.ordered[id].ready-g.time)}`:queued?'AWAITING OPERATOR':`SETUP ${item.cost}s · RESULT ${item.delay}s`;
- else detail=queued?'IN RELAY QUEUE':done?(item.repeat&&g.actionCounts[id]<actionLimit(item)?'ELIGIBLE FOR REPEAT':'ADMINISTERED / FILED'):`${item.route} · ${item.className||item.group} · ${item.cost}s`;
+ if(kind==='assess')detail=done?'REPEAT EXAM / COMPARE FINDINGS':queued?'TEAM TASK QUEUED':`EST. ${item.cost} SEC`;
+ else if(kind==='test')detail=ready?'REPORT AVAILABLE':done?`ETA ${niceTime(g.ordered[id].ready-g.time)}`:queued?'AWAITING TEAM':`SETUP ${item.cost}s · RESULT ${item.delay}s`;
+ else detail=queued?'IN TEAM QUEUE':done?(item.repeat&&g.actionCounts[id]<actionLimit(item)?'ELIGIBLE FOR REPEAT':'ADMINISTERED / FILED'):`${item.route} · ${item.className||item.group} · ${item.cost}s`;
  const state=ready?'OPEN':queued?'SENT':done?(kind==='test'?'PENDING':kind==='assess'?'REASSESS':kind==='treat'&&item.repeat&&g.actionCounts[id]<actionLimit(item)?'REPEAT':'FILED'):'OPEN';
  const detailSearch=(item.label+' '+item.group+' '+(item.route||'')+' '+(item.className||'')).toLowerCase();
  const onclick=kind==='test'?`testClick('${id}')`:kind==='treat'?`openCareOrder('${id}')`:`queueCommand('assess','${id}')`;
@@ -518,7 +484,7 @@ function filterRegister(input){
 function registerPanel(kind,items,groups,heading,subtext){
  const selected=g.registerFilters?.[kind]||'ALL',visible=selected==='ALL'?items:items.filter(x=>x.group===selected);
  const query=g.registerQueries?.[registerQueryKey(kind)]||'',matching=visible.filter(item=>(item.label+' '+item.group+' '+(item.route||'')+' '+(item.className||'')).toLowerCase().includes(query.trim().toLowerCase()));
- return `<div class="register-head"><div><div class="module-kicker">${kind==='assess'?'EXAMINATION REQUESTS':kind==='test'?'DIAGNOSTIC ORDER ENTRY':'ASSISTED INTERVENTIONS'}</div><h3>${heading}</h3></div><span id="register-count-${kind}" class="register-sub mono">${String(matching.length).padStart(2,'0')} AVAILABLE</span></div><div class="register-help">${subtext}</div><div class="register-tools"><div class="register-filters">${['ALL',...groups].map(group=>`<button class="filter-button ${group===selected?'is-on':''}" onclick="setRegisterGroup('${kind}','${group}')">${esc(({Monitoring:'MONITOR',Bedside:'BEDSIDE',Laboratory:'LABS',Imaging:'IMAGING','Airway & breathing':'AIRWAY','Access & circulation':'ACCESS',Medications:'MEDS','Consults & disposition':'DISPO'})[group]||group)}</button>`).join('')}</div><label class="search-register"><span>FIND</span><input type="search" value="${esc(query)}" data-register-kind="${kind}" placeholder="Search commands" oninput="filterRegister(this)" autocomplete="off" aria-label="Search commands"></label></div><div class="register-list">${visible.map(x=>actionButton(kind,x)).join('')}<div class="register-empty" ${matching.length?'hidden':''}>NO MATCHING ORDERS</div></div><div class="register-tail">ALL REQUESTS PASS THROUGH THE ROOM OPERATOR · QUEUE LIMIT 03</div>`;
+ return `<div class="register-head"><div><div class="module-kicker">${kind==='assess'?'EXAMINATION REQUESTS':kind==='test'?'DIAGNOSTIC ORDER ENTRY':'ASSISTED INTERVENTIONS'}</div><h3>${heading}</h3></div><span id="register-count-${kind}" class="register-sub mono">${String(matching.length).padStart(2,'0')} AVAILABLE</span></div><div class="register-help">${subtext}</div><div class="register-tools"><div class="register-filters">${['ALL',...groups].map(group=>`<button class="filter-button ${group===selected?'is-on':''}" onclick="setRegisterGroup('${kind}','${group}')">${esc(({Monitoring:'MONITOR',Bedside:'BEDSIDE',Laboratory:'LABS',Imaging:'IMAGING','Airway & breathing':'AIRWAY','Access & circulation':'ACCESS',Medications:'MEDS','Consults & disposition':'DISPO'})[group]||group)}</button>`).join('')}</div><label class="search-register"><span>FIND</span><input type="search" value="${esc(query)}" data-register-kind="${kind}" placeholder="Search commands" oninput="filterRegister(this)" autocomplete="off" aria-label="Search commands"></label></div><div class="register-list">${visible.map(x=>actionButton(kind,x)).join('')}<div class="register-empty" ${matching.length?'hidden':''}>NO MATCHING ORDERS</div></div><div class="register-tail">ALL REQUESTS PASS THROUGH THE CLINICAL TEAM · QUEUE LIMIT 03</div>`;
 }
 function exam(){return `${registerPanel('assess',ASSESS,['Primary','Focused','History'],'EXAMINATION','Request observations rather than uncovering a prefilled exam. Only completed checks appear below.')}<div class="report-divider"><span>RETURNED FINDINGS</span><span>${g.observations.length} RECORDED</span></div><div class="finding-register">${g.observations.slice().reverse().map(o=>`<div class="finding-row"><span class="finding-stamp mono">${niceTime(o.time)}</span><div><strong>${esc(o.label)}</strong><p>${esc(o.text)}</p>${o.id==='lungs'?(lungSoundAvailable()?`<button class="inline-order" onclick="playLungSound()">PLAY INITIAL SYNTHETIC AUDIO ›</button>`:'<p class="tiny">Text findings available; audio not modeled.</p>'):''}</div></div>`).join('')||'<div class="empty-record">No clinical findings transmitted.</div>'}</div>`}
 function orders(){return registerPanel('test',TESTS,[...new Set(TESTS.map(t=>t.group))],'DIAGNOSTIC REQUESTS','Collect at bedside, then receive studies after their processing time. No automatic workup is selected.')}
@@ -527,13 +493,13 @@ function care(){
  const section=g.careSection||'med';const items=TREAT.filter(item=>item.section===section);
  const groups=[...new Set(items.map(item=>item.group))];
  return `<div class="care-selector"><button class="care-switch ${section==='med'?'active':''}" onclick="setCareSection('med')">MEDICATIONS <small>${TREAT.filter(x=>x.section==='med').length}</small></button><button class="care-switch ${section==='procedure'?'active':''}" onclick="setCareSection('procedure')">INTERVENTIONS <small>${TREAT.filter(x=>x.section==='procedure').length}</small></button></div>`+
- registerPanel('treat',items,groups,section==='med'?'MEDICATION REGISTER':'INTERVENTION REGISTER',section==='med'?'Choose a medication to open an order. The fictional auto-dispensing station handles preparation.':'Assess, assist, resuscitate or request specialists. Every bedside action requires Mara’s relay.');
+ registerPanel('treat',items,groups,section==='med'?'MEDICATION REGISTER':'INTERVENTION REGISTER',section==='med'?'Choose a medication to open an order. The assigned clinician acknowledges and carries out each order.':'Assess, assist, resuscitate or request specialists. Assign each bedside action to the clinical team and review its completion.');
 }
 function setCareSection(section){if(!g||!['med','procedure'].includes(section))return;g.careSection=section;g.registerFilters=g.registerFilters||{};g.registerFilters.treat='ALL';const el=$('desk-body');if(el)el.innerHTML=tabContent()}
 function openCareOrder(id){
  if(!g||g.finished||g.paused||g.trap?.hold)return;
  const t=TREAT.find(x=>x.id===id);if(!t)return;
- if(taskOf('treat',id)){toast('Instruction is already in the relay queue.');return}
+ if(taskOf('treat',id)){toast('This order is already in the team queue.');return}
  if(g.performed.includes(id)&&(!t.repeat||(g.actionCounts[id]||0)>=actionLimit(t))){toast('This order has already been completed.');return}
  careDraft={id,preset:'standard'};renderCareDraft();
 }
@@ -551,12 +517,12 @@ function renderCareDraft(){if(!careDraft||!g||g.finished||g.paused||g.trap?.hold
  const options=[['measured','REDUCED / REASSESS','Slower, smaller initial response'],['standard','STANDARD PRESET','Verified assist-device program'],['escalated','RAPID / HIGH-INTENSITY','Faster response, greater adverse-effect exposure']];
  $('overlay-root').innerHTML=`<div class="overlay order-overlay" onclick="if(event.target===this)closeCareOrder()"><section class="order-sheet" role="dialog" aria-modal="true" aria-label="Order ${esc(t.label)}">
  <header class="order-sheet-top"><span>ORDER ENTRY / ${t.section==='med'?'PHARMACY':'BEDSIDE'}</span><button onclick="closeCareOrder()" aria-label="Close order">✕</button></header>
- <div class="order-title">${esc(t.label)}</div><div class="order-record"><div><small>ROUTE / MODULE</small><b>${esc(t.route)}</b></div><div><small>CATEGORY</small><b>${esc(t.group)}</b></div><div><small>OPERATOR TIME</small><b>${t.cost}s</b></div></div>
+ <div class="order-title">${esc(t.label)}</div><div class="order-record"><div><small>ROUTE / MODULE</small><b>${esc(t.route)}</b></div><div><small>CATEGORY</small><b>${esc(t.group)}</b></div><div><small>TASK TIME</small><b>${t.cost}s</b></div></div>
  <p class="order-desc">${t.section==='med'?'Verified, sealed medication module. Clinical selection remains your responsibility.':'Supervised fictional assist equipment; no real procedure instructions.'}</p>
  ${t.titratable?`<div class="order-label">DELIVERY PRESET <span>SIMULATION ONLY — NO DOSING</span></div><div class="order-presets">${options.map(([id,name,desc])=>`<button class="order-preset ${careDraft.preset===id?'selected':''}" onclick="setCarePreset('${id}')"><b>${name}</b><small>${desc}</small></button>`).join('')}</div>`:'<div class="order-verified">VERIFIED MODULE · FIXED SIMULATION PRESET</div>'}
  ${t.iv&&!hasAccess?'<p class="order-blocked">Vascular access not established. Send an access order first.</p>':''}
  ${repeats?`<p class="order-repeat">PREVIOUSLY COMPLETED ${repeats} TIME${repeats>1?'S':''} · THIS IS A REPEAT ORDER</p>`:''}
- <div class="order-actions"><button class="order-cancel" onclick="closeCareOrder()">CANCEL</button><button class="order-transmit" ${t.iv&&!hasAccess?'disabled':''} onclick="commitCareOrder()">TRANSMIT TO MARA ↗</button></div>
+ <div class="order-actions"><button class="order-cancel" onclick="closeCareOrder()">CANCEL</button><button class="order-transmit" ${t.iv&&!hasAccess?'disabled':''} onclick="commitCareOrder()">ASSIGN TO TEAM</button></div>
  <footer>ALL CLINICAL EFFECTS ARE FICTIONAL AND SIMPLIFIED · ORDERS ARE LOGGED</footer></section></div>`;
 }
 function results(){return `<div class="result-tabs">${[['labs','LABORATORY'],['ecg','ECG'],['imaging','IMAGING / REPORTS']].map(([id,label])=>`<button class="result-tab ${g.resultsTab===id?'selected':''}" onclick="resultsTab('${id}')">${label}</button>`).join('')}</div>${resultBody()}`}
@@ -600,7 +566,7 @@ function testModeled(c,t){
  return t.id==='ct_head'?!!c.ctHead:t.id==='limb_xray'?!!c.limbXray:false;
 }
 
-function chart(){return `<div class="record-line"><span>CASE FILE</span><span>04 / IN PROGRESS</span></div><div class="chart-stats"><div><span>ELAPSED</span><b>${niceTime(g.time)}</b></div><div><span>EXECUTED</span><b>${String(g.completedTasks.length).padStart(2,'0')}</b></div><div><span>RESULTS</span><b>${String(Object.values(g.ordered).filter(o=>g.time>=o.ready).length).padStart(2,'0')}</b></div></div><div class="report-divider"><span>WORKING DIAGNOSIS</span><span>UNVERIFIED</span></div><input id="dxinput" class="field" placeholder="Enter your differential here…" value="${esc(g.workingDx)}" oninput="setDiagnosis(this.value)"><p class="record-hint">Record your working differential, then compare it with the revealed pathology in the debrief.</p><div class="report-divider"><span>EXECUTED COMMANDS</span><span>${g.completedTasks.length} TASKS</span></div>${g.completedTasks.length?g.completedTasks.slice().reverse().map(x=>`<div class="record-event"><time>${niceTime(x.doneAt)}</time><span>${esc(x.label)}</span><small>${esc(x.kind.toUpperCase())}</small></div>`).join(''):'<div class="empty-record">No commands executed.</div>'}<div class="report-divider"><span>CHARTED FINDINGS</span><span>${g.observations.length} ENTRIES</span></div>${g.observations.map(o=>`<div class="record-event"><time>${niceTime(o.time)}</time><span><b>${esc(o.label)}</b><br>${esc(o.text)}</span></div>`).join('')||'<div class="empty-record">No exam findings received.</div>'}<div class="report-divider"><span>EVENT LOG</span><span>${g.events.length} ENTRIES</span></div>${eventList(35)}<div class="file-close"><button onclick="finish('handoff')">CLOSE CASE / BEGIN DEBRIEF <span>↗</span></button><p>End the encounter and reveal the underlying pathology.</p></div>`}
+function chart(){return `<div class="record-line"><span>CASE FILE</span><span>04 / IN PROGRESS</span></div><div class="chart-stats"><div><span>ELAPSED</span><b>${niceTime(g.time)}</b></div><div><span>EXECUTED</span><b>${String(g.completedTasks.length).padStart(2,'0')}</b></div><div><span>RESULTS</span><b>${String(Object.values(g.ordered).filter(o=>g.time>=o.ready).length).padStart(2,'0')}</b></div></div><div class="report-divider"><span>WORKING DIAGNOSIS</span><span>UNVERIFIED</span></div><input id="dxinput" class="field" placeholder="Enter your differential here…" value="${esc(g.workingDx)}" oninput="setDiagnosis(this.value)"><p class="record-hint">Record your working differential, then compare it with the revealed pathology in the debrief.</p><div class="report-divider"><span>EXECUTED COMMANDS</span><span>${g.completedTasks.length} TASKS</span></div>${g.completedTasks.length?g.completedTasks.slice().reverse().map(x=>`<div class="record-event"><time>${niceTime(x.doneAt)}</time><span>${esc(x.label)}</span><small>${esc(teamRole(x).short.toUpperCase())}</small></div>`).join(''):'<div class="empty-record">No commands executed.</div>'}${g.heldTasks?.length?`<div class="report-divider"><span>HELD / NOT EXECUTED</span><span>${g.heldTasks.length} ORDERS</span></div>${g.heldTasks.slice().reverse().map(task=>`<div class="record-event"><time>${niceTime(task.heldAt)}</time><span><b>${esc(task.label)}</b><br>${esc(task.holdReason)}</span><small>${esc(teamRole(task).short.toUpperCase())}</small></div>`).join('')}`:''}<div class="report-divider"><span>CHARTED FINDINGS</span><span>${g.observations.length} ENTRIES</span></div>${g.observations.map(o=>`<div class="record-event"><time>${niceTime(o.time)}</time><span><b>${esc(o.label)}</b><br>${esc(o.text)}</span></div>`).join('')||'<div class="empty-record">No exam findings received.</div>'}<div class="report-divider"><span>EVENT LOG</span><span>${g.events.length} ENTRIES</span></div>${eventList(35)}<div class="file-close"><button onclick="finish('handoff')">CLOSE CASE / BEGIN DEBRIEF <span>↗</span></button><p>End the encounter and reveal the underlying pathology.</p></div>`}
 function setDiagnosis(value){if(g)g.workingDx=value}
 function queueCommand(kind,id,settings={}){
  if(!g||g.finished||g.paused||g.trap?.hold)return;
@@ -610,85 +576,78 @@ function queueCommand(kind,id,settings={}){
  const count=g.actionCounts?.[id]||0;
  if(kind==='treat'&&g.performed.includes(id)&&(!item.repeat||count>=actionLimit(item))){toast('Already performed in this encounter.');return}
  if(kind==='treat'&&item.repeat&&count>0&&g.time-(g.lastActionAt?.[id]||0)<22){toast('Allow time for reassessment before repeating.');return}
- if(taskOf(kind,id)){toast('This instruction is already in the relay queue.');return}
- if(g.queue.length>=3){toast('Relay is overloaded. Three instructions are already queued.','bad');return}
- if(kind==='treat'&&item.iv&&!supportsAccess()&&!taskOf('treat','iv')&&!taskOf('treat','io')){toast('Assisted vascular access must be established before this order.','bad');return}
+ if(taskOf(kind,id)){toast('This order is already in the team queue.');return}
+ if(g.queue.length>=3){toast('Three tasks are already queued. Review the current priorities.','bad');return}
+ if(kind==='treat'&&item.iv&&!supportsAccess()&&!taskOf('treat','iv')&&!taskOf('treat','io')){toast('Vascular access must be established before this order.','bad');return}
  const preset=['measured','standard','escalated'].includes(settings.preset)?settings.preset:'standard';
- const obj={uid:nextTaskId++,kind,id,label:item.label,duration:item.cost+(preset==='measured'?12:preset==='escalated'?-4:0),requested:g.time,status:'queued',preset,prompt:CLARIFICATIONS[kind+':'+id]||null};
- g.queue.push(obj);g.operator.composure=clamp(g.operator.composure-2-(g.queue.length>2?4:0),0,100);
- record('Sent relay instruction: '+item.label+(preset!=='standard'?' ['+preset+']':''));
- addDialogue('YOU',describeCommand(kind,item));if(g.queue.length>1)addDialogue('MARA','I heard it. Let me finish the first thing before I start that.');processTasks();render();
+ const obj={uid:nextTaskId++,kind,id,assignee:taskAssignee(kind,id),label:item.label,duration:item.cost+(preset==='measured'?12:preset==='escalated'?-4:0),requested:g.time,status:'queued',preset,prompt:CLARIFICATIONS[kind+':'+id]||null};
+ g.queue.push(obj);
+ record('Assigned to '+teamRole(obj).short.toLowerCase()+': '+item.label+(preset!=='standard'?' ['+preset+']':''));
+ addDialogue('YOU',teamRole(obj).short+', '+describeCommand(kind,item));
+ if(g.activeTask)addDialogue(teamSpeaker(obj),'Order received: '+item.label+'. Queued after the current bedside task.');
+ processTasks();render();
 }
-function describeCommand(kind,item){if(kind==='assess')return 'Please assess '+item.label.toLowerCase()+'. Tell me what you find.';if(kind==='test')return 'Use the prepared equipment to obtain '+item.label.toLowerCase()+'. Confirm when collected.';return 'Initiate '+item.label.toLowerCase()+' using the assisted care system. Report the response.'}
-function processTasks(){if(!g||g.finished||g.trap?.hold||g.activeTask||!g.queue.length)return;const task=g.queue.shift();g.activeTask=task;if(task.prompt){task.prompt={...task.prompt,choices:Math.random()<.5?task.prompt.choices.slice().reverse():task.prompt.choices.slice()};task.status='clarify';addDialogue('MARA',task.prompt.line);record('Operator requested clarification: '+task.label,'warn')}else beginExecution(task)}
-function beginExecution(task,delay=0){if(!g||g.finished)return;if(g.operator.composure<35)addDialogue('MARA','My hands are shaking, but I am following what you said.');task.status='working';task.started=g.time;const injury=g.operator.injury;const factor=1+(100-g.operator.composure)*.006+(injury==='wrist'?.22:injury==='finger'?.83:0);const meta=TREAT.find(x=>x.id===task.id);const fineMotor=task.kind==='treat'&&(meta?.iv||['iv','io','decompress','pacing'].includes(task.id));const handling=injury==='finger'&&fineMotor?16:0;task.finishAt=g.time+Math.max(6,task.duration*factor)+delay+handling;addDialogue('MARA','Okay. I am doing '+task.label.toLowerCase()+' now.');}
+function describeCommand(kind,item){if(kind==='assess')return 'assess '+item.label.toLowerCase()+' and report the findings.';if(kind==='test')return 'obtain '+item.label.toLowerCase()+' and confirm collection.';return 'initiate '+item.label.toLowerCase()+' and report the response.'}
+function processTasks(){if(!g||g.finished||g.trap?.hold||g.activeTask||!g.queue.length)return;const task=g.queue.shift();g.activeTask=task;if(task.prompt){task.prompt={...task.prompt,choices:Math.random()<.5?task.prompt.choices.slice().reverse():task.prompt.choices.slice()};task.status='clarify';addDialogue(teamSpeaker(task),task.prompt.line);record(teamRole(task).short+' requested confirmation: '+task.label,'warn')}else beginExecution(task)}
+function beginExecution(task,delay=0){if(!g||g.finished)return;task.status='working';task.safetyHold=false;task.started=g.time;task.finishAt=g.time+Math.max(6,task.duration)+delay;addDialogue(teamSpeaker(task),'Confirmed. Starting '+task.label.toLowerCase()+'. I will report completion.');}
 function resolveChoice(i){if(!g||g.finished||g.paused||g.trap?.hold||g.activeTask?.status!=='clarify')return;
  const task=g.activeTask,choice=task.prompt.choices[i];if(!choice)return;
  const decision=choice[1];addDialogue('YOU',choice[0]);
- if(decision===true){
-  g.operator.composure=clamp(g.operator.composure+4,0,100);g.score+=5;beginExecution(task);
-  changeTrapPressure(-7,'Clear instruction');record('Verified instruction: '+task.label,'good');
- }else if(decision==='cautious'){
-  g.operator.composure=clamp(g.operator.composure+1,0,100);g.score+=1;beginExecution(task,16);
-  addDialogue('MARA','Understood. I will confirm it again before I act.');
-  record('Additional verification requested: '+task.label,'info');
-  changeTrapPressure(-2,'Additional verification / slow relay');
- }else{
-  g.operator.composure=clamp(g.operator.composure-16,0,100);g.operator.misses++;g.score-=8;
-  g.errors.push('Unverified relay instruction for '+task.label);beginExecution(task,20);
-  addDialogue('MARA','I think I understand. I am frightened of making a mistake.');
-  record('Mara hesitates at the equipment for '+task.label+'.','warn');toast('The relay crackles. Mara sounds unsure.','info');
-  changeTrapPressure(['treat:decompress','treat:dextrose','treat:pressors'].includes(task.kind+':'+task.id)?70:24,'Unsafe or unverified instruction: '+task.label);
- }
- render()}
+ if(decision===true){g.score+=5;beginExecution(task);record('Verified team order: '+task.label,'good')}
+ else if(decision==='cautious'){g.score+=1;beginExecution(task,16);addDialogue(teamSpeaker(task),'Confirmed. Completing the additional check before proceeding.');record('Additional verification requested: '+task.label,'info')}
+ else{g.team.communicationErrors++;g.score-=8;task.safetyHold=true;g.errors.push('Unsafe or unverified team order for '+task.label);addDialogue(teamSpeaker(task),'Safety concern. I am holding this order until the plan is corrected.');record('Team held unsafe order: '+task.label,'warn');toast('Order held. Review the safety check.','bad')}
+ render();
+}
 function abortTask(){if(!g||g.finished||g.paused||g.trap?.hold||g.activeTask?.status!=='clarify')return;
- const task=g.activeTask;g.activeTask=null;g.operator.composure=clamp(g.operator.composure-1,0,100);
- addDialogue('YOU','Cancel that request. Return to standby.');
- addDialogue('MARA','Copy. I have not started it.');record('Canceled unstarted request: '+task.label,'info');
+ const task=g.activeTask;g.activeTask=null;
+ addDialogue('YOU','Cancel that unstarted order.');addDialogue(teamSpeaker(task),'Confirmed. '+task.label+' has not been started.');record('Canceled unstarted team order: '+task.label,'info');
  advance(4);if(g&&!g.finished){processTasks();render()}}
 function cancelQueuedTask(uid){if(!g||g.finished||g.paused||g.trap?.hold)return;
  const index=g.queue.findIndex(t=>t.uid===uid);if(index<0)return;
- const [task]=g.queue.splice(index,1);addDialogue('YOU','Cancel the pending '+task.label.toLowerCase()+' instruction.');
- record('Removed pending relay instruction: '+task.label);render()}
-function repeatCommand(){if(!g||g.finished||g.paused||!g.activeTask)return;let task=g.activeTask;addDialogue('YOU',describeCommand(task.kind,{label:task.label}));g.operator.composure=clamp(g.operator.composure+3,0,100);record('Rephrased instruction for '+task.label);render()}
-function reassureOperator(){if(!g||g.finished||g.paused||g.trap?.hold)return;if(g.time-g.operator.lastSupport<22){toast('Mara heard you. Give them a moment.');return}g.operator.lastSupport=g.time;addDialogue('YOU','I am here. One step at a time. Tell me if anything looks wrong.');g.operator.composure=clamp(g.operator.composure+15,0,100);record('Reassured room operator.','good');advance(6);if(g&&!g.finished){addDialogue('MARA','Okay. One step. I can do one step.');render()}}
+ const [task]=g.queue.splice(index,1);addDialogue('YOU','Cancel the pending '+task.label.toLowerCase()+' order.');addDialogue(teamSpeaker(task),'Confirmed. Removed from the task queue.');record('Removed queued team order: '+task.label);render()}
+function repeatCommand(){if(!g||g.finished||g.paused||!g.activeTask)return;const task=g.activeTask;addDialogue('YOU',teamRole(task).short+', '+describeCommand(task.kind,{label:task.label}));addDialogue(teamSpeaker(task),task.status==='clarify'?'Read back received. The safety confirmation is still required.':'Read back confirmed. The assigned task is in progress.');record('Repeated team order: '+task.label);render()}
+function briefTeam(){if(!g||g.finished||g.paused||g.trap?.hold)return;if(g.time-g.team.lastBrief<22){toast('The team briefing is current.');return}g.team.lastBrief=g.time;addDialogue('YOU','Confirm roles, current task and the next priority.');addDialogue('TEAM',g.activeTask?teamRole().short+' owns '+g.activeTask.label.toLowerCase()+'. '+g.queue.length+' tasks are queued.':'Assessment, airway and treatment clinicians are ready. No tasks are queued.');record('Team roles and current priorities reviewed.');advance(6);if(g&&!g.finished)render()}
+
 function applyAction(task){
- if(!g||g.finished||g.paused)return;
+ if(!g||g.finished||g.paused)return {executed:false,status:'deferred',reason:'The encounter is not active.'};
  const c=getCase();
+ if(!c||!task||!['assess','test','treat'].includes(task.kind))return {executed:false,status:'rejected',reason:'The requested task is unavailable.'};
  if(task.kind==='assess'){
-  const item=ASSESS.find(x=>x.id===task.id);if(!item)return;
+  const item=ASSESS.find(x=>x.id===task.id);if(!item)return {executed:false,status:'rejected',reason:'This examination is unavailable.'};
   const msg=task.id==='history'?c.history:g.exam[task.id];
   const repeat=g.observations.some(o=>o.id===task.id);
   const observation={id:task.id,label:item.label,text:msg||'No additional finding is available from this examination in this case.',time:g.time,repeat,treatmentSequence:g.treatmentSequence};
   g.observations.push(observation);
   if(repeat)g.reassessments.push({kind:'assess',id:task.id,time:g.time,afterTreatment:afterRelevantCare(c)});
   if(!repeat)g.score+=4;
-  record((repeat?'Repeat ':'')+item.label+': '+observation.text,'result');addDialogue('MARA',observation.text);toast(item.label+' reported.','good');return;
+  record((repeat?'Repeat ':'')+item.label+': '+observation.text,'result');addDialogue(teamSpeaker(task),observation.text);toast(item.label+' reported.','good');return {executed:true,status:'done'};
  }
  if(task.kind==='test'){
-  const t=TESTS.find(x=>x.id===task.id);if(!t)return;
+  const t=TESTS.find(x=>x.id===task.id);if(!t)return {executed:false,status:'rejected',reason:'This investigation is unavailable.'};
   const values=Object.fromEntries((GROUPED_LABS[t.id]||[]).map(key=>[key,labValue(key)]));
   const prior=testSamples(t.id);
   const report=g.testReports[t.id]||((t.id==='ecg12'||t.id==='ecg3')&&!ecgModeled()?g.testReports.ecg12||g.testReports.ecg3:'')||(!testModeled(c,t)?'No result is authored for this study in this encounter. This is not a normal or negative result. Use the available clinical evidence.':'');
   const sample={collected:g.time,ready:g.time+t.delay,announced:false,values,report:typeof report==='function'?report(g,c):report,ecgType:clinicalEcgType(c),xrayType:c.xray,ctHead:c.ctHead,limbXray:c.limbXray,vitals:{...g.vitals},treatmentSequence:g.treatmentSequence,index:prior.length};
   g.testHistory[t.id]=[...prior,sample];g.ordered[t.id]=sample;
   if(prior.length)g.reassessments.push({kind:'test',id:t.id,time:g.time,ready:sample.ready,afterTreatment:afterRelevantCare(c),values:{...values}});
-  record((prior.length?'Repeat ':'')+t.label+' acquired. Processing result.');addDialogue('MARA','Collection confirmed. This sample is time-stamped; the result will follow.');toast(t.label+' processing.','good');return;
+  record((prior.length?'Repeat ':'')+t.label+' acquired. Processing result.');addDialogue(teamSpeaker(task),'Collection confirmed. This sample is time-stamped; the result will follow.');toast(t.label+' processing.','good');return {executed:true,status:'done'};
  }
- const t=TREAT.find(x=>x.id===task.id);if(!t)return;
+ const t=TREAT.find(x=>x.id===task.id);if(!t)return {executed:false,status:'rejected',reason:'This treatment is unavailable.'};
  if(t.iv&&!supportsAccess()){
-  g.errors.push('Attempted '+t.label+' without established access');g.operator.composure=clamp(g.operator.composure-8,0,100);addDialogue('MARA','The access module is not ready. I cannot complete that order.');record(t.label+' not administered: no vascular access.','bad');return;
+  const reason='Vascular access is not established.';
+  g.actionHistory.push({id:t.id,time:g.time,harm:false,accepted:false,blocked:true,message:reason});
+  g.errors.push('Attempted '+t.label+' without established access');addDialogue(teamSpeaker(task),reason+' This order is held.');record(t.label+' held, not administered: no vascular access.','bad');return {executed:false,status:'held',reason};
  }
- const count=g.actionCounts[t.id]||0;if(count>0&&(!t.repeat||count>=actionLimit(t)))return;
+ const count=g.actionCounts[t.id]||0;if(count>0&&(!t.repeat||count>=actionLimit(t))){const reason='This treatment has already reached its encounter limit.';record(t.label+' held: '+reason,'warn');return {executed:false,status:'held',reason};}
  const outcome=actionOutcome(t,c);
- if(outcome.blocked){g.actionHistory.push({id:t.id,time:g.time,harm:false,accepted:false,blocked:true,message:outcome.blocked});record(t.label+' held: '+outcome.blocked,'warn');addDialogue('MARA',outcome.blocked);toast(outcome.blocked);return}
+ if(outcome.blocked){g.actionHistory.push({id:t.id,time:g.time,harm:false,accepted:false,blocked:true,message:outcome.blocked});record(t.label+' held: '+outcome.blocked,'warn');addDialogue(teamSpeaker(task),outcome.blocked);toast(outcome.blocked);return {executed:false,status:'held',reason:outcome.blocked}}
  g.actionCounts[t.id]=count+1;g.lastActionAt[t.id]=g.time;
  if(t.id==='telemetry')g.monitorOn=true;
  if(!g.performed.includes(t.id))g.performed.push(t.id);
  const {effect,harm}=outcome;
  const accepted=!!effect&&!harm&&outcome.accepted!==false;
  if(accepted&&!g.effectiveActions.includes(t.id))g.effectiveActions.push(t.id);
- if(!effect){g.actionHistory.push({id:t.id,time:g.time,harm:false,accepted:false,message:'No significant immediate change.'});record(t.label+' → No significant immediate change.');addDialogue('MARA','That is done. I do not see an immediate change.');g.score-=2;return}
+ if(!effect){g.actionHistory.push({id:t.id,time:g.time,harm:false,accepted:false,message:'No significant immediate change.'});record(t.label+' → No significant immediate change.');addDialogue(teamSpeaker(task),'Task complete. No significant immediate change is observed.');g.score-=2;return {executed:true,status:'done'}}
  const [reserve,hr,bp,rr,spo,message]=effect;
  const previousSpO2=g.vitals.spo2;
  let factor=task.preset==='measured'?.67:task.preset==='escalated'?1.25:1;
@@ -733,12 +692,26 @@ function applyAction(task){
   if(reserve>0)changeTrapPressure(satisfies?-12:-4,'Patient stabilization');
   record(t.label+' → '+message,'good');toast(message,'good');
  }
- addDialogue('MARA',message);
+ addDialogue(teamSpeaker(task),message);
+ return {executed:true,status:'done'};
 }
 
-function completeTask(){if(!g||g.finished||!g.activeTask)return;const t=g.activeTask;t.status='done';t.doneAt=g.time;g.activeTask=null;g.completedTasks.push(t);applyAction(t);if(!g.finished)processTasks();render()}
+function completeTask(){
+ if(!g||g.finished||g.paused||g.trap?.hold||g.activeTask?.status!=='working')return false;
+ const task=g.activeTask,result=applyAction(task);
+ if(result?.status==='deferred')return false;
+ g.activeTask=null;
+ if(result?.executed){
+  task.status='done';task.doneAt=g.time;g.completedTasks.push(task);
+  const member=g.team.members.find(member=>member.id===task.assignee);if(member)member.completed++;
+ }else{
+  task.status=result?.status||'held';task.heldAt=g.time;task.holdReason=result?.reason||'The task could not be executed.';
+  (g.heldTasks||(g.heldTasks=[])).push(task);
+ }
+ if(!g.finished)processTasks();render();return !!result?.executed;
+}
 function checkReady(){if(!g)return false;let changed=false;for(const [id,o] of Object.entries(g.ordered)){if(!o.announced&&g.time>=o.ready){o.announced=true;const t=TESTS.find(x=>x.id===id);record(t.label+' RESULTED.','result');toast(t.label+' available in Results.','good');g.score+=2;changed=true}}for(const [id,o] of Object.entries(g.reports)){if(!o.announced&&g.time>=o.ready){o.announced=true;record('Radiology report transmitted.','result');toast('Formal imaging report available.','good');changed=true}}return changed}
-function checkEscalation(){if(!g||g.seenEscalation)return false;const s=ESCALATIONS[g.caseId];if(!s||g.time<s.time)return false;g.seenEscalation=true;if(goalDone(s.need))return false;Object.assign(g.exam,s.findings||{});Object.assign(g.labs,s.labs||{});g.lastClinicalEvent=s.message;g.lastClinicalEventAt=g.time;g.operator.composure=clamp(g.operator.composure-12,0,100);for(const [k,v] of Object.entries(s.effects)){if(k==='reserve')g.stability=clamp(g.stability+v,0,100);else if(k in g.vitals)g.vitals[k]+=v}addDialogue('MARA','Something is changing. '+s.message+' What should I do?');record(s.message,'bad');toast('Patient deterioration!','bad');changeTrapPressure(18,'Critical care delayed past escalation: '+s.need);return true}
+function checkEscalation(){if(!g||g.seenEscalation)return false;const s=ESCALATIONS[g.caseId];if(!s||g.time<s.time)return false;g.seenEscalation=true;if(goalDone(s.need))return false;Object.assign(g.exam,s.findings||{});Object.assign(g.labs,s.labs||{});g.lastClinicalEvent=s.message;g.lastClinicalEventAt=g.time;for(const [k,v] of Object.entries(s.effects)){if(k==='reserve')g.stability=clamp(g.stability+v,0,100);else if(k in g.vitals)g.vitals[k]+=v}addDialogue('ASSESSMENT','Patient change: '+s.message+' Reassessment is needed.');record(s.message,'bad');toast('Patient deterioration!','bad');changeTrapPressure(18,'Critical care delayed past escalation: '+s.need);return true}
 function physiologyDrift(sec,c){
  if(c.decline<=0)return;
  if(c.arrest){g.vitals.sbp=0;g.vitals.dbp=0;return;}
@@ -753,7 +726,7 @@ function physiologyDrift(sec,c){
  if(c.id==='c4'&&g.time>=300)g.labs.troponin=.58;
 }
 
-function advance(sec){if(!Number.isFinite(sec)||sec<=0)return false;if(!g||g.finished||g.paused||g.trap?.hold)return false;const c=getCase();const fraction=criticalProgress(c);g.time+=sec;g.stability=clamp(g.stability-sec*c.decline*(1-fraction),0,100);physiologyDrift(sec,c);const escalated=checkEscalation(),arrived=checkReady();let changed=escalated||arrived;if(g.activeTask?.status==='working'&&g.time>=g.activeTask.finishAt){completeTask();changed=true}if(g.stability<24&&!g.alarmState){g.alarmState=true;g.operator.composure=clamp(g.operator.composure-10,0,100);record('Monitor alarm: rapidly deteriorating patient.','bad');addDialogue('MARA','The monitor is alarming. Please do not leave me alone.');changed=true}if(g.stability<=0){changeTrapPressure(160,'Patient collapsed before successful stabilization');if(!g.finished)finish('collapse');return true}return changed}
+function advance(sec){if(!Number.isFinite(sec)||sec<=0)return false;if(!g||g.finished||g.paused||g.trap?.hold)return false;const c=getCase();const fraction=criticalProgress(c);g.time+=sec;g.stability=clamp(g.stability-sec*c.decline*(1-fraction),0,100);physiologyDrift(sec,c);const escalated=checkEscalation(),arrived=checkReady();let changed=escalated||arrived;if(g.activeTask?.status==='working'&&g.time>=g.activeTask.finishAt){completeTask();changed=true}if(g.stability<24&&!g.alarmState){g.alarmState=true;record('Monitor alarm: rapidly deteriorating patient.','bad');addDialogue('ASSESSMENT','The patient is deteriorating. Reassess and update the treatment priorities.');changed=true}if(g.stability<=0){changeTrapPressure(160,'Patient collapsed before successful stabilization');if(!g.finished)finish('collapse');return true}return changed}
 function tick(now){if(!g||g.paused||g.finished||g.trap?.hold){lastFrameTime=now;return}
  const elapsed=clamp((now-lastFrameTime)/1000,0,.18);lastFrameTime=now;if(elapsed<=0)return;
  const speed=g.mode==='rush'?2.2:.85;
@@ -778,7 +751,6 @@ function updateLiveReadouts(){if(!g||g.finished)return;window.PulseGame?.update(
  for(const source of vitalData()){const v=vitalDisplay(source.id);let value=$('vital-'+v.id);if(value&&value.textContent!==v.value)value.textContent=v.value;const unit=$('unit-'+v.id);if(unit&&unit.textContent!==v.unit)unit.textContent=v.unit;const tile=document.querySelector('[data-vital="'+v.id+'"]');if(tile){tile.classList.toggle('alert',v.status==='alert');tile.classList.toggle('warn',v.status==='warn');tile.classList.toggle('is-off',!g.monitorOn);tile.classList.toggle('is-on',g.monitorOn)}}
  el=$('status-label');if(el){el.textContent=statusText();el.style.color=statusColor()}
  el=$('reserve-fill');if(el){el.style.width=g.stability+'%';el.style.background=statusColor()}
- el=$('composure-val');if(el)el.textContent=Math.round(g.operator.composure)+'%';el=$('composure-fill');if(el){el.style.width=g.operator.composure+'%';el.style.background=g.operator.composure<32?'var(--red)':'var(--amber)'}
  el=$('task-progress');if(el&&g.activeTask?.status==='working'){const t=g.activeTask;el.style.width=clamp((g.time-t.started)/(t.finishAt-t.started)*100,0,100)+'%'}
  el=$('task-remaining');if(el&&g.activeTask?.status==='working')el.textContent='Estimated '+niceTime(g.activeTask.finishAt-g.time)+' remaining'
 }
@@ -829,16 +801,11 @@ function renderModal(){
 function finish(reason){
  if(!g||g.finished)return;
  const toastRoot=$('toast-root');if(toastRoot)toastRoot.replaceChildren();
- if(reason==='handoff'&&g.mode==='rush'){
-  const c=getCase(),hits=(c.goals||[]).filter(goalDone).length;
-  if(hits===0&&g.time>70){changeTrapPressure(g.stability<30?150:65,'Patient left unstable with no critical intervention');if(g.finished)return}
-  else if(hits/Math.max(1,c.goals.length)<.5&&g.time>130){changeTrapPressure(35,'Prolonged delay before stabilization or handoff');if(g.finished)return}
- }
  modal=null;modalSampleIndex=null;careDraft=null;g.finished=true;g.paused=true;g.finishReason=reason;
  const c=getCase(),hits=(c.goals||[]).filter(goalDone);
- g.score=Math.max(0,Math.round(g.score+12*hits.length-8*(c.goals.length-hits.length)-(reason==='collapse'?30:reason==='operator_fatal'?55:0)));
+ g.score=Math.max(0,Math.round(g.score+12*hits.length-8*(c.goals.length-hits.length)-(reason==='collapse'?30:0)));
  storage.setItem('pulseCasesPlayed',String(+(storage.getItem('pulseCasesPlayed')||0)+1));
- record('Encounter closed: '+(reason==='operator_fatal'?'operator relay terminated':reason==='collapse'?'physiology collapsed':'handoff submitted'));
+ record('Encounter closed: '+(reason==='collapse'?'physiology collapsed':'handoff submitted'));
  if(!g.completionRecorded){g.completionRecorded=true;try{window.StudyLibrary?.recordCompletion?.(g,c)}catch(error){record('Study progress could not be saved for this session.','warn')}}
  render();window.scrollTo(0,0);
 }
@@ -850,10 +817,9 @@ function debrief(){
  const objectives=studyObjectiveSummary(c);
  const success=objectives.handoff.met&&['assessments','tests','care'].every(key=>objectives[key].met===objectives[key].total)&&objectives.reassessment.met&&!g.errors.length;
  const label=id=>esc(goalLabel(id,c));
- return `${topbar()}<div class="debrief"><div class="eyebrow">SESSION CLOSED / CLINICAL DEBRIEF</div><h1>${g.finishReason==='operator_fatal'?'The operator did not survive.':success?esc(c.handoffLabel||'Initial care recorded; continue reassessment.'):g.finishReason==='collapse'?'The patient deteriorated.':'Handoff recorded — review the gaps.'}</h1><p class="muted">${g.studyTopicRevealed?'Focused practice: compare your decisions with the clinical findings.':'The underlying condition is now revealed. Compare it with the explanation you formed during the case.'}</p><div class="panel padded" style="margin:16px 0"><div class="smallcaps">UNDERLYING PATHOLOGY</div><h2 class="reveal">${esc(c.dx)}</h2><p class="muted" style="font-size:12px">${esc(c.patient)} · ${esc(c.chief)}</p><div class="metrics" style="margin-top:17px"><div class="metric"><span>GAME SCORE</span><b class="mono">${g.score}</b></div><div class="metric"><span>CARE TARGETS</span><b class="mono">${hits.length}/${c.goals.length}</b></div><div class="metric"><span>RELAY ERRORS</span><b class="mono">${g.operator.misses}</b></div></div><hr class="hr"><div class="smallcaps">YOUR WORKING DIAGNOSIS</div><p>${esc(g.workingDx)||'<span class="muted">Not recorded</span>'}</p><div class="smallcaps" style="margin-top:18px">CLINICAL OBJECTIVE</div><p>${esc(c.key)}</p><div class="smallcaps" style="margin-top:18px">CARE TARGETS ADDRESSED</div><p class="accent">${hits.length?hits.map(label).join(' · '):'None'}</p>${misses.length?`<div class="smallcaps" style="margin-top:18px">CARE TARGETS TO REVIEW</div><p class="warning">${misses.map(label).join(' · ')}</p>`:''}${g.errors.length?`<div class="smallcaps" style="margin-top:18px">POTENTIALLY UNSAFE DECISIONS</div><p class="danger">${esc(g.errors.join(' · '))}</p>`:''}</div>
+ return `${topbar()}<div class="debrief"><div class="eyebrow">SESSION CLOSED / CLINICAL DEBRIEF</div><h1>${success?esc(c.handoffLabel||'Initial care recorded; continue reassessment.'):g.finishReason==='collapse'?'The patient deteriorated.':'Handoff recorded — review the gaps.'}</h1><p class="muted">${g.studyTopicRevealed?'Focused practice: compare your decisions with the clinical findings.':'The underlying condition is now revealed. Compare it with the explanation you formed during the case.'}</p><div class="panel padded" style="margin:16px 0"><div class="smallcaps">UNDERLYING PATHOLOGY</div><h2 class="reveal">${esc(c.dx)}</h2><p class="muted" style="font-size:12px">${esc(c.patient)} · ${esc(c.chief)}</p><div class="metrics" style="margin-top:17px"><div class="metric"><span>GAME SCORE</span><b class="mono">${g.score}</b></div><div class="metric"><span>CARE TARGETS</span><b class="mono">${hits.length}/${c.goals.length}</b></div><div class="metric"><span>TEAM ORDER ERRORS</span><b class="mono">${g.team.communicationErrors}</b></div></div><hr class="hr"><div class="smallcaps">YOUR WORKING DIAGNOSIS</div><p>${esc(g.workingDx)||'<span class="muted">Not recorded</span>'}</p><div class="smallcaps" style="margin-top:18px">CLINICAL OBJECTIVE</div><p>${esc(c.key)}</p><div class="smallcaps" style="margin-top:18px">CARE TARGETS ADDRESSED</div><p class="accent">${hits.length?hits.map(label).join(' · '):'None'}</p>${misses.length?`<div class="smallcaps" style="margin-top:18px">CARE TARGETS TO REVIEW</div><p class="warning">${misses.map(label).join(' · ')}</p>`:''}${g.errors.length?`<div class="smallcaps" style="margin-top:18px">POTENTIALLY UNSAFE DECISIONS</div><p class="danger">${esc(g.errors.join(' · '))}</p>`:''}</div>
  ${window.StudyLibrary?.debriefPanel?window.StudyLibrary.debriefPanel(g,c):''}
- ${g.mode==='rush'?`<div class="panel padded"><div class="section-title"><h3>Consequences in Bay 04</h3><span class="chip ${g.trap.stage>=3?'red':'amber'}">${g.trap.stage===4?'FATAL':g.trap.stage===3?'PERMANENT INJURY':g.trap.stage===2?'INJURED':'RELAY INTACT'}</span></div><p>${g.trap.stage===4?'Mara died following trap activation.':g.trap.stage===3?'Mara survived with traumatic loss of a finger.':g.trap.stage===2?'Mara survived a cut and bruised wrist.':g.trap.stage===1?'Mara heard the mechanism but suffered no physical injury.':'Mara was uninjured.'}</p><div class="smallcaps">WHAT CAUSED ESCALATION</div>${g.trap.audit.filter(e=>e.delta>0).map(e=>`<div class="activity"><span class="stamp mono">${niceTime(e.time)}</span><span class="body">${esc(e.cause)}</span></div>`).join('')||'<p class="tiny">No major operator hazard triggers were recorded.</p>'}</div>`:''}
- <div class="panel padded"><div class="section-title"><h3>Reasoning review</h3><span class="chip grey">PHYSIOLOGY</span></div><ul>${(c.teaching||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="tiny"><b>Decision to watch:</b> ${esc(c.risk)}</p><hr class="hr"><div class="section-title"><h3>Operator transmission log</h3><span class="chip amber">${g.comms.length} MESSAGES</span></div>${g.comms.slice(-9).map(x=>`<div class="activity"><span class="stamp mono">${niceTime(x.time)}</span><span class="body"><b>${esc(x.speaker)}:</b> ${esc(x.message)}</span></div>`).join('')}</div><div class="subhead">FULL EVENT LOG</div>${eventList(55)}<div class="stack" style="margin:22px 0"><button class="btn solid full" onclick="startCase('${c.id}')">Replay this case ↻</button><button class="btn full" onclick="startCase()">Receive another case ↗</button><button class="btn full ghost" onclick="g=null;modal=null;careDraft=null;render()">Return to case library</button></div><p class="footer-note">Invented patients and simplified scripted responses. This is decision practice; the synthetic waveforms and imaging are illustrative.</p></div>`;
+ <div class="panel padded"><div class="section-title"><h3>Reasoning review</h3><span class="chip grey">PHYSIOLOGY</span></div><ul>${(c.teaching||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="tiny"><b>Decision to watch:</b> ${esc(c.risk)}</p><hr class="hr"><div class="section-title"><h3>Team communication log</h3><span class="chip amber">${g.comms.length} MESSAGES</span></div>${g.comms.slice(-9).map(x=>`<div class="activity"><span class="stamp mono">${niceTime(x.time)}</span><span class="body"><b>${esc(x.speaker)}:</b> ${esc(x.message)}</span></div>`).join('')}</div><div class="subhead">FULL EVENT LOG</div>${eventList(55)}<div class="stack" style="margin:22px 0"><button class="btn solid full" onclick="startCase('${c.id}')">Replay this case ↻</button><button class="btn full" onclick="startCase()">Receive another case ↗</button><button class="btn full ghost" onclick="g=null;modal=null;careDraft=null;render()">Return to case library</button></div><p class="footer-note">Invented patients and simplified scripted responses. This is decision practice; the synthetic waveforms and imaging are illustrative.</p></div>`;
 }
 
 function gauss(x,m,s){return Math.exp(-.5*((x-m)/s)**2)}

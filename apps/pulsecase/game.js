@@ -1,11 +1,11 @@
-/* Pulse//Case V13. The playable room is a view over the existing clinical engine. */
+/* Pulse//Case V15. The playable room is a view over the existing clinical engine. */
 (function () {
   'use strict';
   let session = 0;
   const ui = { sessionKey: '', panel: null, lastHint: '', nearestId: null, focusPanel: false, scroll: {} };
   const panels = new Set(['clinical', 'relay', 'monitor', 'help', 'exit']);
   const tabs = new Set(['room', 'exam', 'orders', 'results', 'care', 'chart']);
-  const stationNames = { patient: 'Patient', monitor: 'Monitor', equipment: 'Care cart', mara: 'Mara', handoff: 'Handoff' };
+  const stationNames = { patient: 'Patient', monitor: 'Monitor', equipment: 'Care cart', team: 'Team', handoff: 'Handoff' };
   const $ = id => document.getElementById(id);
   const active = () => typeof g !== 'undefined' && g && !g.finished;
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -43,7 +43,7 @@
       case 'patient': return open('clinical', 'exam');
       case 'monitor': return open('monitor');
       case 'equipment': return open('clinical', 'care');
-      case 'mara': return open('relay');
+      case 'team': return open('relay');
       case 'handoff': return open('clinical', 'chart');
       default: return false;
     }
@@ -72,7 +72,7 @@
   }
 
   function stationIcon(id, extra = '') {
-    return '<span class="game-sprite-icon game-sprite-' + id + ' ' + extra + '" aria-hidden="true"></span>';
+    return '<span class="game-sprite-icon game-sprite-' + id + ' ' + extra + '" aria-hidden="true">' + (window.PulsePixel?.icon?.(id) || '') + '</span>';
   }
 
   function miniVitals() {
@@ -85,9 +85,10 @@
   function relayStatus() {
     const task = g.activeTask;
     const clarification = task?.status === 'clarify';
-    return `<button class="world-relay ${clarification ? 'needs-reply' : ''}" id="world-relay" type="button" onclick="PulseGame.open('relay')" aria-label="${clarification ? 'Mara needs an answer. Open relay' : 'Open Mara relay'}">
-      ${stationIcon('mara')}
-      <span><small>${clarification ? 'REPLY REQUIRED' : task ? 'MARA / WORKING' : 'MARA / READY'}</small><b>${clarification ? 'Mara needs an answer' : task ? html(task.label) : 'At the bedside'}</b><span id="world-task-detail">${task && !clarification ? niceTime(Math.max(0, task.finishAt - g.time)) + ' remaining' : clarification ? 'Tap to respond now' : 'Your instructions guide the care.'}</span></span>
+    const owner = task ? teamRole(task).short.toUpperCase() : 'TEAM';
+    return `<button class="world-relay ${clarification ? 'needs-reply' : ''}" id="world-relay" type="button" onclick="PulseGame.open('relay')" aria-label="${clarification ? 'Team needs confirmation. Open team' : 'Open clinical team'}">
+      ${stationIcon('team')}
+      <span><small>${owner} / ${clarification ? 'CONFIRM' : task ? 'WORKING' : 'READY'}</small><b>${clarification ? 'Safety confirmation' : task ? html(task.label) : 'Three clinicians ready'}</b><span id="world-task-detail">${task && !clarification ? niceTime(Math.max(0, task.finishAt - g.time)) + ' remaining' : clarification ? 'Tap to review the plan' : 'You lead. Each role owns its tasks.'}</span></span>
       <i aria-hidden="true">${clarification ? '!' : '•••'}</i>
     </button>`;
   }
@@ -101,9 +102,9 @@
   }
 
   function helpPanel() {
-    return `<div class="game-paper-panel"><h3>Welcome to Bay 04.</h3><p>Move your paramedic around the room and work through a patient encounter.</p>
-      <dl class="game-control-guide"><div><dt>Move</dt><dd>Tap the floor, hold the touch pad, or use WASD / arrow keys.</dd></div><div><dt>Interact</dt><dd>Tap a patient or station to walk over. Use the Interact button or press E when nearby.</dd></div><div><dt>Clinical care</dt><dd>The patient opens the exam. The cart opens care. The monitor starts in standby. Mara carries out your queued instructions.</dd></div><div><dt>Quick access</dt><dd>The bottom toolbar opens exam, tests, care, and results immediately. You can answer Mara at any time.</dd></div><div><dt>Time</dt><dd>Clinical time continues while you read or give orders. Pause stops the clock and movement.</dd></div><div><dt>Finish</dt><dd>Use Handoff to enter your differential and explicitly close the case. The debrief reveals the pathology and reviews your decisions.</dd></div></dl>
-      <button class="game-primary" type="button" onclick="PulseGame.close()">Back to the bay</button></div>`;
+    return `<div class="game-paper-panel"><h3>Welcome to Patient Room 04.</h3><p>Lead your clinical team in the standard patient room. The same layout is used for every encounter.</p>
+      <dl class="game-control-guide"><div><dt>Move</dt><dd>Tap the floor, hold the touch pad, or use WASD / arrow keys.</dd></div><div><dt>Interact</dt><dd>Tap a patient or station to walk over. Use the Interact button or press E when nearby.</dd></div><div><dt>Clinical care</dt><dd>The patient opens the exam. The cart opens care. The monitor starts in standby. Assessment, airway and treatment clinicians carry out tasks assigned to their roles. Bedside tasks run in priority order.</dd></div><div><dt>Quick access</dt><dd>The bottom toolbar opens exam, tests, care, and results immediately. The Team panel shows ownership, acknowledgements and safety confirmations.</dd></div><div><dt>Time</dt><dd>Clinical time continues while you read or give orders. Pause stops the clock and movement.</dd></div><div><dt>Finish</dt><dd>Use Handoff to enter your differential and explicitly close the case. The debrief reveals the pathology and reviews your decisions.</dd></div></dl>
+      <button class="game-primary" type="button" onclick="PulseGame.close()">Back to the patient</button></div>`;
   }
 
   function exitPanel() {
@@ -112,14 +113,14 @@
 
   function drawer() {
     if (!ui.panel) return '';
-    const title = { clinical: 'Patient care', relay: 'Mara · bedside relay', monitor: 'Patient monitor', help: 'How to play', exit: 'Dispatch' }[ui.panel];
+    const title = { clinical: 'Patient care', relay: 'Clinical team', monitor: 'Patient monitor', help: 'How to play', exit: 'Dispatch' }[ui.panel];
     let content = '';
     if (ui.panel === 'clinical') content = clinicalPanel();
     else if (ui.panel === 'relay') content = renderOperator();
     else if (ui.panel === 'monitor') content = monitorHTML();
     else if (ui.panel === 'help') content = helpPanel();
     else if (ui.panel === 'exit') content = exitPanel();
-    return `<aside class="game-drawer game-drawer-${ui.panel}" aria-label="${title}"><div class="game-drawer-header"><div><span>BAY 04</span><h2>${title}</h2></div><button class="game-close" id="game-drawer-close" onclick="PulseGame.close()" type="button" aria-label="Close ${title}">×</button></div><div class="game-drawer-content" data-panel="${ui.panel}" data-tab="${g.tab}">${content}</div><div class="game-drawer-foot"><span>Clinical time is running</span><button type="button" onclick="togglePause()">Pause encounter</button></div></aside>`;
+    return `<aside class="game-drawer game-drawer-${ui.panel}" aria-label="${title}"><div class="game-drawer-header"><div><span>ROOM 04</span><h2>${title}</h2></div><button class="game-close" id="game-drawer-close" onclick="PulseGame.close()" type="button" aria-label="Close ${title}">×</button></div><div class="game-drawer-content" data-panel="${ui.panel}" data-tab="${g.tab}">${content}</div><div class="game-drawer-foot"><span>Clinical time is running</span><button type="button" onclick="togglePause()">Pause encounter</button></div></aside>`;
   }
 
   function renderCase(c, game) {
@@ -127,17 +128,17 @@
     const gameStatus = statusText();
     const focused = game.studyTopicRevealed;
     return `<main class="game-screen ${ui.panel ? 'has-drawer' : ''}" aria-label="Pulse Case playable medical simulation">
-      <header class="game-header"><div class="game-wordmark"><span class="game-cross" aria-hidden="true">+</span><div>PULSE<span>//</span>CASE<small>PARAMEDIC FIELD SIM</small></div></div><div class="game-session-tag"><span class="game-pixel-lamp"></span>BAY 04 <span>· ${game.mode === 'rush' ? 'CHALLENGE' : 'STUDY'}</span></div><div class="game-header-controls"><span class="game-time"><small>ELAPSED</small><b id="clock">${niceTime(game.time)}</b></span><button class="game-icon-button" type="button" onclick="togglePause()" aria-label="Pause encounter"><span class="game-pause-glyph" aria-hidden="true"></span></button><button class="game-icon-button game-help-button" type="button" onclick="PulseGame.open('help')" aria-label="How to play">?</button><button class="game-dispatch-button" type="button" onclick="PulseGame.open('exit')">Dispatch</button></div></header>
+      <header class="game-header"><div class="game-wordmark"><span class="game-cross" aria-hidden="true">+</span><div>PULSE<span>//</span>CASE<small>PARAMEDIC FIELD SIM</small></div></div><div class="game-session-tag"><span class="game-pixel-lamp"></span>ROOM 04 <span>· ${game.mode === 'rush' ? 'CHALLENGE' : 'STUDY'}</span></div><div class="game-header-controls"><span class="game-time"><small>ELAPSED</small><b id="clock">${niceTime(game.time)}</b></span><button class="game-icon-button" type="button" onclick="togglePause()" aria-label="Pause encounter"><span class="game-pause-glyph" aria-hidden="true"></span></button><button class="game-icon-button game-help-button" type="button" onclick="PulseGame.open('help')" aria-label="How to play">?</button><button class="game-dispatch-button" type="button" onclick="PulseGame.open('exit')">Dispatch</button></div></header>
       <section class="game-patient-bar" aria-label="Current patient"><div class="game-patient-copy"><span class="game-case-tag">${focused ? 'FOCUSED PRACTICE' : 'UNKNOWN PATIENT'}</span><h1>${html(c.chief)}</h1><p>${html(c.patient)}</p></div><div class="game-patient-state"><span id="status-label" style="color:${statusColor()}">${html(gameStatus)}</span><span class="game-reserve"><span id="reserve-fill" style="width:${Math.round(game.stability)}%;background:${statusColor()}"></span></span><button type="button" onclick="PulseGame.open('clinical','room')">Read dispatch</button></div></section>
-      <div class="game-workspace"><section class="game-stage" aria-label="Playable treatment bay">
-        <canvas id="world-canvas" tabindex="0" aria-label="Isometric treatment bay. Tap the floor to move; tap a station to interact. Keyboard: WASD or arrows to move, E to interact. Clinical shortcuts are available below.">Your browser cannot display the room. Use the clinical controls below to play every case.</canvas>
+      <div class="game-workspace"><section class="game-stage" aria-label="Standard patient room">
+        <canvas id="world-canvas" tabindex="0" aria-label="Isometric patient room with assessment, airway and treatment clinicians. Tap the floor to move; tap a station to interact. Keyboard: WASD or arrows to move, E to interact. Clinical shortcuts are available below.">Your browser cannot display the room. Use the clinical controls below to play every case.</canvas>
         <div class="game-stage-top">${miniVitals()}${relayStatus()}</div>
-        <div class="game-location"><span class="game-pixel-lamp"></span>TREATMENT BAY <b>04</b></div>
+        <div class="game-location"><span class="game-pixel-lamp"></span>PATIENT ROOM <b>04</b></div>
         <div class="game-world-controls"><div class="game-dpad" role="group" aria-label="Movement controls"><button class="direction-up" type="button" data-dx="0" data-dy="-1" aria-label="Move up"><i class="game-dpad-arrow" aria-hidden="true"></i></button><button class="direction-left" type="button" data-dx="-1" data-dy="0" aria-label="Move left"><i class="game-dpad-arrow" aria-hidden="true"></i></button><span aria-hidden="true">+</span><button class="direction-right" type="button" data-dx="1" data-dy="0" aria-label="Move right"><i class="game-dpad-arrow" aria-hidden="true"></i></button><button class="direction-down" type="button" data-dx="0" data-dy="1" aria-label="Move down"><i class="game-dpad-arrow" aria-hidden="true"></i></button></div>
           <div class="game-walk-tip"><span id="world-hint">Tap the floor to walk. Tap a station to interact.</span><small>WASD / arrows · E to interact</small></div>
           <button class="game-interact" id="world-interact" type="button" onclick="PulseGame.interactNearest()"><span class="game-interact-key">E</span><span id="world-interact-label">Interact</span></button></div>
       </section>${drawer()}</div>
-      <nav class="game-actionbar" aria-label="Clinical shortcuts"><div class="game-actionbar-label"><b>QUICK CARE</b><span>Open directly</span></div><button type="button" onclick="PulseGame.open('clinical','exam')" aria-label="Open patient exam">${stationIcon('patient')}<span>Examine</span></button><button type="button" onclick="PulseGame.open('clinical','orders')">${stationIcon('monitor')}<span>Tests</span></button><button type="button" onclick="PulseGame.open('clinical','care')">${stationIcon('equipment')}<span>Care</span></button><button type="button" onclick="PulseGame.open('clinical','results')"><span class="game-file-icon" aria-hidden="true">≡</span><span>Results <b id="world-results-count">${readyResultsCount() || ''}</b></span></button><button type="button" onclick="PulseGame.open('relay')" aria-label="Open Mara relay">${stationIcon('mara')}<span>Mara</span><i class="game-reply-dot" ${game.activeTask?.status === 'clarify' ? '' : 'hidden'}></i></button><button type="button" onclick="PulseGame.open('clinical','chart')" aria-label="Open chart and handoff">${stationIcon('handoff')}<span>Handoff</span></button></nav>
+      <nav class="game-actionbar" aria-label="Clinical shortcuts"><div class="game-actionbar-label"><b>QUICK CARE</b><span>Open directly</span></div><button type="button" onclick="PulseGame.open('clinical','exam')" aria-label="Open patient exam">${stationIcon('patient')}<span>Examine</span></button><button type="button" onclick="PulseGame.open('clinical','orders')">${stationIcon('tests')}<span>Tests</span></button><button type="button" onclick="PulseGame.open('clinical','care')">${stationIcon('care')}<span>Care</span></button><button type="button" onclick="PulseGame.open('clinical','results')">${stationIcon('results')}<span>Results <b id="world-results-count">${readyResultsCount() || ''}</b></span></button><button type="button" onclick="PulseGame.open('relay')" aria-label="Open clinical team">${stationIcon('team')}<span>Team</span><i class="game-reply-dot" ${game.activeTask?.status === 'clarify' ? '' : 'hidden'}></i></button><button type="button" onclick="PulseGame.open('clinical','chart')" aria-label="Open chart and handoff">${stationIcon('handoff')}<span>Handoff</span></button></nav>
       <footer class="game-footer"><span>Fictional patient · scripted clinical responses</span><span>Tap to walk · tap a station to interact</span></footer>
     </main>`;
   }
@@ -160,6 +161,9 @@
     if (window.PulseWorld) window.PulseWorld.mount(canvas, {
       caseKey: ui.sessionKey,
       patientGroup: getCase().ageGroup || 'adult',
+      patientVariant: /neonat|infant/i.test(getCase().ageGroup || '') ? 'infant' : /pediatric|child/i.test(getCase().ageGroup || '') ? 'child' : 'adult',
+      teamTaskRole: g.activeTask?.status === 'working' ? g.activeTask.assignee : null,
+      monitorOn: !!g.monitorOn,
       paused: !!g.paused || !!g.trap?.hold || !!ui.panel,
       onInteract: interact,
       onHint: hint
@@ -199,6 +203,7 @@
 
   function update() {
     if (!active()) return;
+    window.PulseWorld?.updateOptions?.({ teamTaskRole: g.activeTask?.status === 'working' ? g.activeTask.assignee : null, monitorOn: !!g.monitorOn });
     for (const id of ['hr', 'spo2', 'bp', 'rr']) {
       const element = $('world-vital-' + id);
       if (element) element.textContent = vitalDisplay(id).value;

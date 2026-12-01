@@ -5,10 +5,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 function world() {
   const sandbox = { window: {}, console };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'pixel-art.js'), 'utf8'), sandbox);
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'world.js'), 'utf8'), sandbox);
   return sandbox.window.PulseWorld;
 }
-test('every treatment-bay station has a collision-free route from entry and every other station', () => {
+test('every standard patient-room station has a collision-free route from entry and every other station', () => {
   const w = world().__test;
   const destinations = [{ id: 'entry', approach: { x: 6, y: 8 } }, ...w.stations];
   for (const from of destinations) for (const to of destinations) {
@@ -43,7 +44,10 @@ test('blocked taps select a nearby walkable tile without allowing floor escape',
   }
   assert.equal(w.clearPoint(-.1, 4), false);
   assert.equal(w.clearPoint(14, 4), false);
-  assert.equal(w.clearPoint(3.5, 2.5), false);
+  assert.equal(w.clearPoint(3.5, 2.5), false, 'chart workstation occupies its authored position');
+  assert.equal(w.clearPoint(1.5, 1.5), true, 'the former vehicle footprint is now clear floor');
+  assert.ok(w.stations.some(station => station.id === 'team'));
+  assert.ok(!w.stations.some(station => station.id === 'mara'));
 });
 
 function sceneRuntime() {
@@ -62,6 +66,7 @@ function sceneRuntime() {
     requestAnimationFrame(fn) { callbacks.set(++frameId, fn); return frameId; },
     cancelAnimationFrame(id) { callbacks.delete(id); }
   };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'pixel-art.js'), 'utf8'), sandbox);
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'world.js'), 'utf8'), sandbox);
   function frames(count) { for (let i = 0; i < count; i++) { now += 16; const batch = [...callbacks.values()]; callbacks.clear(); batch.forEach(fn => fn(now)); } }
   return { api: sandbox.window.PulseWorld, canvas, frames, callbacks, events, setOverlay(value) { overlay = value; } };
