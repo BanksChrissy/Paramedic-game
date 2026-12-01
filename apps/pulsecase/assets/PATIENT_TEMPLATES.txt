@@ -1,8 +1,8 @@
-PULSE//CASE V18 — REUSABLE PATIENT ART
+PULSE//CASE V19 — REUSABLE PATIENT ART
 
 PURPOSE
-One patient profile supplies both the ambulance-room sprite and the larger
-bedside portrait. The shapes, facial features, poses and equipment are layers
+One patient profile supplies the large default bedside scene and the reusable
+portrait and legacy room sprites. The shapes, facial features, poses and equipment are layers
 on shared age rigs. New pathology art can change a layer or a state rather than
 requiring a new patient sprite for each case.
 
@@ -27,7 +27,7 @@ separate from sex. The default set has 14 male/female presets and 7 neutral
 fallbacks; it does not manufacture a sex for cases that leave it unspecified.
 
 FILES / LOAD ORDER
-patient-model.js -> patient-art.js -> world.js / game.js
+patient-model.js -> patient-art.js -> bedside-scene.js -> game.js
 pixel-art.js supplies the room's other sprites and routes drawPatient calls to
 the new renderer when it is loaded. Its old three-size renderer is only a
 standalone compatibility fallback, not the patient art used by the complete app.
@@ -39,7 +39,8 @@ PulsePatientModel.resolve(caseOrProfile) returns a frozen appearance profile:
 Explicit demographics and appearance take precedence over descriptor parsing.
 The resolver only reads id, patient, ageGroup, demographics and appearance;
 diagnosis, history, labs, vitals and hidden examination content are not inputs.
-Every current case has a parsed age. Case-id-based skin selection is stable.
+Only the leading patient description is parsed, so an accompanying relative
+cannot change the profile. Invalid explicit ages are ignored. Every current case has a parsed age. Case-id-based skin selection is stable.
 
 Example authored case fields:
   demographics: { ageYears: 68, sex: 'female' },
@@ -81,9 +82,9 @@ Equipment follows those age/pose anchors. The outer export anchor never moves.
 The renderer is pure presentation and has no treatment effects or timers.
 
 GAME INTEGRATION
-The model resolves once per encounter. Navigation reuses that appearance.
-The exam header includes a bedside portrait without adding an extra row above
-the assessment catalog. Both the portrait and room show completed IV and
+The model resolves once per encounter. Panel changes reuse that appearance.
+The default view is a large fixed bedside scene; the exam header also retains
+a small portrait. Both show completed IV and
 oxygen-device work and monitor connection. Queued or held actions show no device.
 The last executed oxygen-interface action determines mask versus cannula.
 Arrest cases use a supine, eyes-closed, no-breathing visual state.
@@ -103,3 +104,24 @@ PNG export is transparent: 896 x 432, seven age columns, three sex rows in the
 order female, male, unspecified. Each cell is 128 x 144 at animation frame zero.
 The JSON export contains matching rectangles, profiles, layer names and anchors.
 The studio pauses for hidden tabs and reduced motion, and supports manual pause.
+
+FIXED CLINICIANS (V19)
+PulsePatientArt.drawClinician(ctx, x, y, {
+  role: 'assessment', // assessment, airway, treatment
+  working: true,
+  frame: 4,
+  scale: 1
+});
+Clinician cell: 48 x 100; bottom-center anchor (24,100).
+The renderer shares the patient face geometry and muted palette. Role colors,
+hair, skin, equipment props and hand work change without moving the anchor.
+PulsePixel.icon routes active clinician/team icons through this same renderer.
+
+BEDSIDE SCENE
+PulseBedside.mount(canvas, {patientAppearance, patientVisual, teamTaskRoles,
+  paused, onInteract, onLayout});
+PulseBedside.updateOptions({patientVisual, teamTaskRoles, paused});
+PulseBedside.unmount();
+The main canvas has two fixed compositions for wide and portrait screens.
+HTML buttons over each patient/provider give touch and keyboard access.
+No navigation or proximity gate is required. Rendering never advances care.

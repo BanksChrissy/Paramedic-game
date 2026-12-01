@@ -305,6 +305,12 @@
     if (iconCache.has(key)) return iconCache.get(key);
     const pixels = [];
     const ctx = { fillStyle: '', fillRect(x, y, w, h) { pixels.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${this.fillStyle}"/>`); } };
+    if (window.PulsePatientArt?.drawClinician && ['assessment', 'airway', 'treatment', 'team'].includes(key)) {
+      const roles = key === 'team' ? ['assessment', 'airway', 'treatment'] : [key];
+      roles.forEach((role, i) => window.PulsePatientArt.drawClinician(ctx, 24 + i * 42, 100, { role, frame: 0 }));
+      const svg = `<svg class="pixel-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${roles.length === 3 ? 132 : 48} 100" aria-hidden="true" role="presentation" focusable="false" shape-rendering="crispEdges">${pixels.join('')}</svg>`;
+      iconCache.set(key, svg); return svg;
+    }
     if (key === 'team') {
       drawPerson(ctx, 16, 46, { role: 'assessment' });
       drawPerson(ctx, 48, 46, { role: 'airway' });

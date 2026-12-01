@@ -15,7 +15,9 @@
   const skinTones = Object.freeze(['light', 'medium', 'deep']);
   const hairStyles = Object.freeze(['cropped', 'swept', 'bob', 'long', 'bald']);
   const validBand = value => ageBands.some(band => band.id === value);
-  const finiteAge = value => value !== null && value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+  const finiteAge = value => (typeof value === 'number' || typeof value === 'string' && value.trim() !== '') && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+  const agePrefix = /^(?:(?:a|an)\s+)?(\d+(?:\.\d+)?)\s*[- ]?\s*(year|month|week|day|hour|minute)s?\s*[- ]?\s*old\b/i;
+  const demographicClause = text => String(text || '').trim().split(/[,;]/, 1)[0];
   function normalizeSex(value) {
     const v = String(value || '').toLowerCase();
     if (['f', 'female', 'woman', 'girl'].includes(v)) return 'female';
@@ -23,10 +25,17 @@
     return 'unspecified';
   }
   function parseAge(text) {
-    const m = String(text).match(/\b(\d+(?:\.\d+)?)\s*[- ]?\s*(year|month|week|day|hour|minute)s?\s*[- ]?\s*old\b/i);
+    // Only the patient's leading description supplies demographics. Later
+    // relatives, gestational ages and postpartum intervals are not their age.
+    const descriptor = demographicClause(text), m = descriptor.match(agePrefix);
     if (m) return Number(m[1]) * ({ year: 1, month: 1 / 12, week: 7 / 365.25, day: 1 / 365.25, hour: 1 / 8766, minute: 1 / 525960 })[m[2].toLowerCase()];
-    if (/\bnewborn\b|\bneonate\b/i.test(text)) return 0;
+    if (/^(?:(?:a|an|term|preterm)\s+)*(?:newborn|neonate)\b/i.test(descriptor)) return 0;
     return null;
+  }
+  function parseSex(text) {
+    const descriptor = demographicClause(text).replace(agePrefix, '').trim();
+    const m = descriptor.match(/^(?:(?:a|an|transgender|trans|cisgender|cis|older|elderly|adult|adolescent|term|preterm|newborn|neonate|infant|child|toddler)\s+)*(woman|female|girl|man|male|boy)\b/i);
+    return m ? normalizeSex(m[1]) : 'unspecified';
   }
   function bandForAge(age) {
     if (age < 28 / 365.25) return 'neonate';
@@ -52,7 +61,7 @@
       else ageBand = 'adult';
     }
     const explicitSex = appearance.sex ?? demographics.sex ?? input.sex;
-    const sex = explicitSex !== undefined ? normalizeSex(explicitSex) : /\b(woman|female|girl)\b/i.test(descriptor) ? 'female' : /\b(man|male|boy)\b/i.test(descriptor) ? 'male' : 'unspecified';
+    const sex = explicitSex !== undefined ? normalizeSex(explicitSex) : parseSex(descriptor);
     const seed = hash(input.id || input.templateId || descriptor || ageBand + ':' + sex);
     const skinTone = skinTones.includes(appearance.skinTone || input.skinTone) ? appearance.skinTone || input.skinTone : skinTones[seed % skinTones.length];
     const defaultHair = ageBand === 'neonate' ? 'bald' : ageBand === 'infant' ? 'cropped' : sex === 'female' ? 'bob' : sex === 'male' ? 'cropped' : 'swept';

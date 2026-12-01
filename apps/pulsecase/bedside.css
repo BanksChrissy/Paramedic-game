@@ -1,0 +1,31 @@
+/* The patient and fixed care team are the main play surface. */
+.bedside-stage{background:#b9c1a9}
+#bedside-canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:manipulation}
+.bedside-stage-heading{position:absolute;top:18px;left:22px;pointer-events:none;color:#3d5149}
+.bedside-stage-heading>span{font:750 12px/1.4 ui-monospace,SFMono-Regular,monospace;letter-spacing:.09em;background:#eee9d8e8;border:1px solid #8e9e8e;padding:6px 9px}
+.bedside-stage-heading p{font-size:14px;line-height:1.4;margin:13px 0 0;color:#425b4e;background:#d6d6bcde;padding:4px 7px;width:max-content;max-width:250px}
+.bedside-monitor{position:absolute;top:14px;right:18px;z-index:4}
+.bedside-monitor .world-vitals{min-height:57px;gap:14px;background:#eee9d8f5;border-color:#778d80;border-radius:0;box-shadow:3px 3px 0 #384d4140}
+.bedside-monitor .world-vitals small{font-size:11px}
+.bedside-monitor .world-vitals b{font-size:20px;color:#385b55}
+.bedside-hotspots{position:absolute;inset:0;pointer-events:none}
+.bedside-spot{position:absolute;pointer-events:auto;background:transparent;border:0;padding:0;color:#303b3b;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:44px;min-height:44px;outline-offset:3px}
+.bedside-spot-label{position:absolute;left:50%;bottom:0;transform:translateX(-50%);min-width:126px;max-width:190px;padding:7px 12px;display:flex;flex-direction:column;gap:2px;text-align:center;white-space:nowrap;background:#eee9d8f5;border:2px solid #61796e;box-shadow:3px 3px 0 #303b3b3d;transition:background .12s}
+.bedside-spot-label b{font-size:15px;line-height:1.3;font-weight:800}
+.bedside-spot-label small{font-size:12px;line-height:1.3;color:#5b7069;min-height:16px}
+.bedside-spot:hover .bedside-spot-label,.bedside-spot:focus-visible .bedside-spot-label,.bedside-spot[aria-pressed="true"] .bedside-spot-label{background:#fcf2d5;border-color:#826c41}
+.bedside-spot.is-working .bedside-spot-label{border-color:#456f5e;background:#e1e6cf}
+.bedside-spot.needs-reply .bedside-spot-label{border-color:#a66d3d;background:#f4deb4}
+.bedside-clinician[data-role="assessment"] .bedside-spot-label{border-top:4px solid #657c58}
+.bedside-clinician[data-role="airway"] .bedside-spot-label{border-top:4px solid #507c87}
+.bedside-clinician[data-role="treatment"] .bedside-spot-label{border-top:4px solid #a77560}
+.bedside-patient-spot .bedside-spot-label{min-width:176px;bottom:6px;background:#eee9d8fa;border-color:#8f9983}
+.game-header{height:61px;min-height:61px;padding-top:7px;padding-bottom:7px}
+.game-patient-bar{min-height:78px;padding-top:10px;padding-bottom:10px}
+.game-actionbar{min-height:70px;padding-top:4px;padding-bottom:4px}
+.game-footer{font-size:10px;min-height:22px}
+.game-drawer{z-index:8}
+@media(min-width:1191px){.game-screen.has-drawer .game-stage{min-width:440px}.game-screen.has-drawer .bedside-stage-heading p{display:none}.game-screen.has-drawer .bedside-monitor .world-vitals-title{display:none}.game-screen.has-drawer .bedside-monitor .world-vitals{gap:10px;padding:6px 9px;min-height:48px}.game-screen.has-drawer .bedside-stage-heading{left:12px;top:17px}.game-screen.has-drawer .bedside-stage-heading>span{font-size:10px}}
+@media(max-width:850px){.bedside-stage-heading{top:14px;left:12px}.bedside-stage-heading p{display:none}.bedside-stage-heading>span{font-size:11px;padding:5px 7px}.bedside-monitor{top:10px;right:10px}.bedside-monitor .world-vitals{gap:11px;padding:6px 9px;min-height:51px}.bedside-monitor .world-vitals-title{display:none}.bedside-monitor .world-vitals small{font-size:10px}.bedside-monitor .world-vitals b{font-size:18px}.bedside-spot-label{min-width:110px;padding:6px 8px}.bedside-spot-label b{font-size:14px}.bedside-spot-label small{font-size:11px}.bedside-patient-spot .bedside-spot-label{min-width:150px}.game-footer{font-size:9px}}
+@media(max-width:600px){.game-header{height:56px;min-height:56px}.game-patient-bar{min-height:83px}.game-patient-copy p{font-size:12px}.game-actionbar{min-height:68px}.bedside-stage-heading{top:12px;left:10px}.bedside-stage-heading>span{font-size:10px;padding:5px}.bedside-monitor{top:42px;left:10px;right:10px}.bedside-monitor .world-vitals{min-height:47px;width:100%;justify-content:space-around}.bedside-monitor .world-vitals-title{display:block;font-size:10px}.bedside-monitor .world-vitals small{font-size:10px}.bedside-spot-label{min-width:99px;padding:6px 5px;box-shadow:2px 2px 0 #303b3b3d}.bedside-spot-label b{font-size:13px}.bedside-spot-label small{font-size:10px}.bedside-patient-spot .bedside-spot-label{min-width:133px}.bedside-patient-spot .bedside-spot-label small{display:none}.game-footer{min-height:20px;font-size:8px}.game-drawer{z-index:10}}
+@media(max-height:650px) and (min-width:601px){.game-header{height:52px;min-height:52px}.game-patient-bar{min-height:61px}.game-actionbar{min-height:58px}.bedside-stage-heading p{display:none}.bedside-stage-heading>span{font-size:10px}.bedside-monitor .world-vitals{min-height:44px;padding-top:4px;padding-bottom:4px}.bedside-spot-label{padding-top:4px;padding-bottom:4px}.bedside-spot-label b{font-size:13px}.bedside-spot-label small{font-size:10px}}

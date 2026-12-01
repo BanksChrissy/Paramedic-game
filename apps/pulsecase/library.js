@@ -116,7 +116,7 @@
       <header class="appbar study-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>PARAMEDIC FIELD SIM</small></div><span class="study-build"><span class="study-build-cross" aria-hidden="true">+</span> ${cases.length} PLAYABLE CASES</span></div></header>
       <main class="study-home">
         <section class="study-intro" aria-labelledby="study-title">
-          <div class="dispatch-intro-copy"><span class="study-kicker">TEAM 04 · READY FOR DISPATCH</span><h1 id="study-title">Your next call.</h1><p>Read your dispatch. Lead your team through assessment, treatment, and reassessment.</p><div class="dispatch-how"><span>2.5D world</span><span>Touch + keyboard</span><span>${cases.length} encounters</span></div></div>
+          <div class="dispatch-intro-copy"><span class="study-kicker">TEAM 04 · READY FOR DISPATCH</span><h1 id="study-title">Your next call.</h1><p>Read your dispatch. Lead your team through assessment, treatment, and reassessment.</p><div class="dispatch-how"><span>Bedside care</span><span>Direct team controls</span><span>${cases.length} encounters</span></div></div>
           <div class="dispatch-art team-library-art" aria-hidden="true"><div class="dispatch-art-window"><i></i><i></i></div><div class="dispatch-art-floor"></div><span class="library-team-sprites">${pixelIcon('team')}</span><span class="dispatch-art-label">TEAM 04</span></div>
           <div class="study-progress"><span class="study-progress-label">YOUR PRACTICE RECORD</span><b>${attempted}<span> / ${cases.length}</span></b><span>cases attempted${reviews ? ' · ' + reviews + ' to review' : ''}</span></div>
         </section>
@@ -133,7 +133,7 @@
           <div id="study-pagination">${paginationHTML(visible)}</div>
           <div class="study-case-grid" id="study-case-grid">${resultsHTML(visible)}</div>
         </section>
-        <footer class="study-footer"><a href="patients.html?v=18">Patient templates</a><span>Fictional patients · authored clinical responses · practice and review</span><span>${state.sessionOnly ? 'Progress is kept for this session only.' : 'Progress is saved on this device.'}</span></footer>
+        <footer class="study-footer"><a href="patients.html?v=19">Patient templates</a><span>Fictional patients · authored clinical responses · practice and review</span><span>${state.sessionOnly ? 'Progress is kept for this session only.' : 'Progress is saved on this device.'}</span></footer>
       </main>
     </div>`;
   }

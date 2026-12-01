@@ -21,7 +21,7 @@
     adult: { head: [28, 37], top: 13, shoulder: 58, body: 54, hand: 36, blanket: 116 },
     'older-adult': { head: [27, 37], top: 17, shoulder: 54, body: 50, hand: 33, blanket: 116 }
   });
-  const bounds = Object.freeze({ portrait: Object.freeze({ width: 128, height: 144, anchorX: 64, anchorY: 144 }), world: Object.freeze({ width: 58, height: 48, anchorX: 29, anchorY: 48 }) });
+  const bounds = Object.freeze({ portrait: Object.freeze({ width: 128, height: 144, anchorX: 64, anchorY: 144 }), world: Object.freeze({ width: 58, height: 48, anchorX: 29, anchorY: 48 }), clinician: Object.freeze({ width: 48, height: 100, anchorX: 24, anchorY: 100 }) });
   const poses = Object.freeze(['reclined', 'supine', 'seated']);
   const cache = new Map();
   function shape() {
@@ -192,6 +192,86 @@
     r(47, 29, 1, 7, C.ink); r(53, 26, 1, 7, C.ink); p([[47, 29], [54, 25], [54, 27], [47, 31]], C.ink); p([[48, 29], [53, 26], [53, 27], [48, 30]], C.paper);
     return s.pixels;
   }
+  const CLINICIANS = Object.freeze({
+    assessment: { sex: 'female', skinTone: 'medium', hair: 'bob', shirt: '#82937a', light: '#aeb99b', shade: '#596f60', badge: '#cad2b5' },
+    airway: { sex: 'male', skinTone: 'deep', hair: 'short', shirt: '#758f99', light: '#a6b5b6', shade: '#526e78', badge: '#ccdad4' },
+    treatment: { sex: 'female', skinTone: 'light', hair: 'swept', shirt: '#aa8977', light: '#cfb49a', shade: '#7b6259', badge: '#e5cfb0' }
+  });
+  function clinician(options = {}) {
+    const role = Object.hasOwn(CLINICIANS, options.role) ? options.role : 'assessment', u = CLINICIANS[role];
+    const f = Math.max(0, Math.floor(Number(options.frame) || 0)), working = !!options.working, reach = working ? Math.floor(f / 2) % 2 : 0;
+    const o = { ageBand: 'adult', sex: u.sex, skinTone: SKIN[options.skinTone] ? options.skinTone : u.skinTone, hair: options.hair || u.hair, grayHair: false, blink: f % 40 >= 37, expression: 'neutral', skinState: 'baseline' };
+    const s = shape(), r = s.rect, p = s.poly, sk = skinFor(o), pants = '#526562', pantsShade = '#3d504e';
+    // Full human silhouette. All providers share this skeleton and face renderer
+    // with the patient kit; only uniforms, hair and work props change by role.
+    p([[12, 61], [36, 61], [36, 76], [34, 94], [25, 94], [24, 71], [23, 94], [13, 94], [11, 75]], C.ink);
+    p([[13, 62], [34, 62], [34, 75], [32, 93], [27, 93], [25, 70], [22, 70], [21, 93], [15, 93], [13, 75]], pants);
+    p([[13, 65], [17, 67], [18, 89], [15, 93], [13, 75]], pantsShade);
+    p([[28, 67], [34, 65], [33, 79], [32, 93], [29, 93]], pantsShade);
+    r(20, 74, 1, 14, C.cotShade); r(26, 74, 1, 14, C.cotShade);
+    p([[12, 92], [22, 92], [23, 98], [10, 98], [10, 96]], C.ink);
+    p([[26, 92], [34, 92], [38, 96], [38, 98], [25, 98]], C.ink);
+    r(12, 94, 8, 1, C.metalDark); r(27, 94, 7, 1, C.metalDark);
+    r(11, 98, 12, 1, C.contour); r(25, 98, 12, 1, C.contour);
+    // Shoulder seams, narrow collar and trousers avoid the old oversized head.
+    p([[16, 32], [20, 30], [28, 30], [33, 33], [39, 38], [36, 48], [35, 64], [13, 64], [12, 48], [8, 39]], C.ink);
+    p([[16, 33], [20, 32], [28, 32], [32, 34], [37, 39], [34, 48], [34, 62], [14, 62], [14, 47], [10, 39]], u.shirt);
+    p([[17, 34], [22, 36], [26, 36], [32, 35], [31, 61], [17, 61]], u.light);
+    p([[11, 40], [15, 42], [17, 61], [14, 62], [13, 47]], u.shade);
+    p([[33, 40], [37, 39], [34, 48], [34, 62], [31, 61]], u.shade);
+    r(21, 28, 7, 7, sk.shade); r(22, 28, 5, 6, sk.base);
+    p([[18, 33], [23, 36], [21, 39], [17, 35]], C.paper);
+    p([[29, 33], [25, 36], [27, 39], [31, 35]], C.paper);
+    r(23, 37, 2, 24, u.shade); r(24, 41, 1, 1, C.paper); r(24, 47, 1, 1, C.paper); r(24, 53, 1, 1, C.paper);
+    r(27, 42, 6, 7, u.shade); r(28, 42, 4, 5, u.badge); r(29, 43, 2, 1, C.ink); r(29, 45, 2, 1, u.shade);
+    r(14, 61, 20, 3, C.ink); r(22, 61, 5, 3, C.metalDark); r(23, 62, 3, 1, C.paper);
+    r(32, 61, 4, 7, C.ink); r(33, 62, 2, 4, u.shade);
+    if (working) {
+      // Shared two-frame reach; the task engine decides when a provider works.
+      p([[9, 38], [14, 40], [12, 52], [18, 57 - reach], [16, 63 - reach], [6, 57], [5, 52]], C.ink);
+      p([[9, 40], [12, 41], [10, 53], [16, 58 - reach], [15, 61 - reach], [7, 56], [7, 52]], u.shirt);
+      p([[35, 40], [39, 38], [42, 53], [40, 58], [31, 64 - reach], [28, 59 - reach], [35, 53]], C.ink);
+      p([[36, 41], [38, 40], [40, 53], [38, 57], [32, 61 - reach], [30, 59 - reach], [37, 54]], u.shirt);
+      r(15, 57 - reach, 5, 5, C.tube); r(28, 58 - reach, 5, 5, C.tube);
+      if (role === 'assessment') {
+        p([[18, 51 - reach], [31, 53 - reach], [29, 68 - reach], [16, 65 - reach]], C.ink);
+        p([[19, 52 - reach], [30, 54 - reach], [28, 66 - reach], [17, 64 - reach]], C.paper);
+        r(22, 52 - reach, 5, 2, C.metalDark); r(20, 57 - reach, 7, 1, C.cotShade); r(20, 60 - reach, 6, 1, C.cotShade); r(19, 63 - reach, 7, 1, C.cotShade);
+        r(16, 59 - reach, 3, 4, C.tube); r(28, 60 - reach, 3, 4, C.tube);
+      } else if (role === 'airway') {
+        p([[21, 55 - reach], [28, 55 - reach], [31, 59 - reach], [31, 64 - reach], [28, 67 - reach], [21, 67 - reach], [18, 64 - reach], [18, 59 - reach]], C.ink);
+        p([[21, 56 - reach], [27, 56 - reach], [30, 59 - reach], [30, 63 - reach], [27, 66 - reach], [22, 66 - reach], [19, 63 - reach], [19, 60 - reach]], C.teal);
+        r(23, 54 - reach, 4, 3, C.tube); r(21, 59 - reach, 3, 5, C.cot); r(29, 59 - reach, 3, 5, C.tube);
+      } else {
+        r(15, 61 - reach, 21, 4, C.ink); r(16, 61 - reach, 19, 2, C.metal); r(18, 57 - reach, 4, 4, C.paper); r(19, 56 - reach, 2, 2, C.teal);
+        s.line(25, 55 - reach, 31, 59 - reach, C.ink); s.line(26, 55 - reach, 32, 59 - reach, C.paper); r(24, 54 - reach, 3, 1, C.metalDark);
+      }
+    } else {
+      p([[9, 38], [14, 40], [12, 59], [10, 64], [5, 63], [5, 54]], C.ink);
+      p([[9, 40], [12, 41], [10, 59], [7, 59], [7, 53]], u.shirt);
+      p([[35, 40], [39, 38], [43, 54], [42, 64], [37, 64], [35, 59]], C.ink);
+      p([[36, 41], [38, 40], [41, 54], [40, 60], [37, 60]], u.shirt);
+      r(6, 60, 5, 8, C.contour); r(7, 60, 3, 7, sk.base); r(8, 61, 1, 3, sk.light);
+      r(37, 61, 5, 8, C.contour); r(38, 61, 3, 7, sk.base); r(39, 62, 1, 3, sk.light);
+    }
+    const rig = { hx: 15, top: 4, hw: 18, hh: 25, cx: 24, young: false, mature: true, mouth: { x: 24, y: 24 } };
+    face(s, o, rig);
+    if (role === 'airway') { r(16, 22, 16, 1, C.cotShade); p([[19, 21], [29, 21], [30, 25], [28, 28], [21, 28], [18, 25]], C.paper); r(20, 24, 8, 1, C.linenShade); }
+    if (role === 'assessment') { s.line(17, 34, 17, 44, C.ink); s.line(17, 44, 20, 47, C.ink); s.line(20, 47, 22, 45, C.ink); r(19, 46, 3, 3, C.metalDark); }
+    return s.pixels;
+  }
+  function drawClinician(ctx, x, y, options = {}) {
+    if (!ctx || typeof ctx.fillRect !== 'function') return false;
+    const b = bounds.clinician, scale = Math.max(1, Math.floor(Number(options.scale) || 1));
+    const left = Math.round(x) - b.anchorX * scale, top = Math.round(y) - b.anchorY * scale;
+    const frame = Math.max(0, Math.floor(Number(options.frame) || 0));
+    const key = 'clinician' + JSON.stringify({ role: options.role, skinTone: options.skinTone, hair: options.hair, working: !!options.working, reach: Math.floor(frame / 2) % 2, blink: frame % 40 >= 37 });
+    let pixels = cache.get(key);
+    if (!pixels) { pixels = clinician(options); if (cache.size >= 256) cache.delete(cache.keys().next().value); cache.set(key, pixels); }
+    let color = null;
+    for (const v of pixels) { if (color !== v.color) { color = v.color; ctx.fillStyle = color; } ctx.fillRect(left + v.x * scale, top + v.y * scale, v.w * scale, v.h * scale); }
+    return true;
+  }
   function paint(ctx, x, y, options, view) {
     if (!ctx || typeof ctx.fillRect !== 'function') return false;
     const o = config(options), key = view + JSON.stringify(o); let pixels = cache.get(key);
@@ -202,7 +282,7 @@
     return true;
   }
   function describe(options = {}) { const o = config(options), a = rigFor(o); return { templateId: o.templateId || o.ageBand + '-' + o.sex, pose: o.pose, bounds: bounds.portrait, landmarks: { face: a.face, mouth: a.mouth, chest: a.chest, leftHand: a.leftHand, rightHand: a.rightHand }, layers: ['cot', 'pillow', 'body', 'arms', 'neck', 'hair', 'face', 'blanket', 'equipment'] }; }
-  window.PulsePatientArt = Object.freeze({ bounds, poses, palette: C, describe,
+  window.PulsePatientArt = Object.freeze({ bounds, poses, palette: C, describe, drawClinician,
     drawPortrait: (ctx, x, y, options = {}) => paint(ctx, x, y, options, 'portrait'),
     drawWorld: (ctx, x, y, options = {}) => paint(ctx, x, y, options, 'world') });
 })();

@@ -1,3 +1,35 @@
+PULSE//CASE V19 — DEFAULT BEDSIDE CARE
+
+THE MAIN VIEW
+Patient care now opens directly onto a large bedside scene. The patient is
+centered on the cot, assessment stays to the left, airway stays at the head,
+and treatment stays to the right. Selecting the patient opens examination;
+selecting a clinician opens only that clinician's task catalog and queue.
+The walking avatar, navigable room, D-pad and proximity interactions are no
+longer part of the active game. All clinical shortcuts remain available.
+
+COHERENT ART AND RESPONSIVE LAYOUT
+The shared 21-preset patient kit supplies the main bedside patient. The three
+clinicians now use matching 48 x 100 human-proportioned pixel rigs, including
+idle and working frames. Their task icons use these same renderer commands.
+The wide layout is 360 x 224 native pixels; portrait screens use a taller
+240 x 300 composition. Touch targets follow the displayed figures on resize.
+No patient, provider or player moves around the room. Repeated panels and
+clinical updates keep the same patient profile and provider positions.
+
+The existing faster dispatch loop remains at 96 native pixels per second.
+Patient templates, the reusable authoring studio, and all 226 encounters remain
+available. Patient template parsing also ignores accompanying people and
+rejects malformed age values that previously could look like age zero.
+
+VERIFICATION
+The complete test suite passes. Scene tests cover direct clinician and patient
+selection, all 21 templates, poses, equipment, independent task states, portrait
+resizing, reduced motion, pause and animation cleanup. Browser review covered
+desktop, iPad landscape, iPad portrait and phone, including direct task access.
+
+Previous release notes follow.
+
 PULSE//CASE V18 — STANDARD PATIENT TEMPLATES
 
 PATIENT ART

@@ -59,7 +59,7 @@ test('the game shell preserves unknown encounters and disconnected telemetry acr
   for (const clinicalCase of a.cases) {
     a.startCase(clinicalCase.id);
     const html = a.mainCase();
-    assert.ok(html.includes('id="world-canvas"'), `${clinicalCase.id}: mainCase did not render the playable world`);
+    assert.ok(html.includes('id="bedside-canvas"'), `${clinicalCase.id}: mainCase did not render the bedside scene`);
     assert.equal(html.includes(clinicalCase.dx), false, `${clinicalCase.id}: diagnosis leaked into world`);
     assert.equal(html.includes(clinicalCase.key), false, `${clinicalCase.id}: teaching key leaked into world`);
     assert.ok(html.includes('NOT CONNECTED'), `${clinicalCase.id}: monitor standby status missing`);
@@ -103,7 +103,7 @@ test('the patient profile survives navigation and the exam portrait does not exp
 test('patient equipment layers follow completed care, never queued orders or held actions', () => {
   const a = runtime(); a.startCase('c1');
   let view;
-  a.sandbox.PulseWorld = { unmount() {}, stopMovement() {}, updateOptions(options) { view = options.patientVisual; } };
+  a.sandbox.PulseBedside = { unmount() {}, stopMovement() {}, updateOptions(options) { view = options.patientVisual; } };
   a.game.update();
   assert.equal(view.devices.nasalCannula, false); assert.equal(view.devices.iv, false); assert.equal(view.devices.ecg, false);
   a.queueCommand('treat', 'oxygen'); a.queueCommand('treat', 'iv'); a.game.update();

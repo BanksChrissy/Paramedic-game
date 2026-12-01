@@ -35,7 +35,7 @@
             <p class="dispatch-verification">Initial information is unverified. Confirm the details when you reach the patient.</p>
             ${focused ? `<div class="dispatch-study-focus"><span>FOCUSED STUDY</span><p>${html(c.dx)}</p></div>` : ''}
           </div>
-          <div class="dispatch-response"><div class="dispatch-time-note"><span class="dispatch-wait-icon" aria-hidden="true"></span><div><b>Take a moment to prepare.</b><span>The clinical clock starts when you respond.</span></div></div><button id="dispatch-respond" type="button" class="dispatch-respond" onclick="respondToDispatch()"><span class="dispatch-response-icon" aria-hidden="true">${window.PulsePixel?.icon('team') || ''}</span><span>Respond to call</span></button><div class="dispatch-response-meta"><span>${pace} mode</span><span>Next: ambulance interior</span></div></div>
+          <div class="dispatch-response"><div class="dispatch-time-note"><span class="dispatch-wait-icon" aria-hidden="true"></span><div><b>Take a moment to prepare.</b><span>The clinical clock starts when you respond.</span></div></div><button id="dispatch-respond" type="button" class="dispatch-respond" onclick="respondToDispatch()"><span class="dispatch-response-icon" aria-hidden="true">${window.PulsePixel?.icon('team') || ''}</span><span>Respond to call</span></button><div class="dispatch-response-meta"><span>${pace} mode</span><span>Next: bedside care</span></div></div>
         </section>
       </div>
     </main>`;

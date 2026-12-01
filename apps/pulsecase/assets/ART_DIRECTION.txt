@@ -1,4 +1,4 @@
-PULSE//CASE V18 — ONE PIXEL ART SYSTEM
+PULSE//CASE V19 — ONE PIXEL ART SYSTEM
 
 The active artwork is defined in ../pixel-art.js and ../patient-art.js.
 Characters, patients, clinical
@@ -12,8 +12,9 @@ VISUAL RULES
 - One dark olive-charcoal pixel around the silhouette; flat tonal shading.
 - Muted cream and olive/teal interiors, navy lead uniform, mint assessment uniform, blue
   airway uniform and coral treatment uniform.
-- Every clinician uses the same 20 x 31 pixel rig and walking poses, with a
-  smaller head and longer torso/legs than the earlier chibi set.
+- Active clinicians use the same 48 x 100 pixel rig, shared facial geometry
+  and stationary idle/working poses. The older 20 x 31 walking rig is retained
+  only for legacy renderer compatibility and is not loaded by the main game.
 - Patients have a 58 x 48 room sprite and 128 x 144 bedside portrait. Seven age
   rigs support female, male and unspecified-sex profiles. Skin, hair, face,
   clothing, blanket, poses and equipment are shared layers. See PATIENT_TEMPLATES.txt.
@@ -21,8 +22,10 @@ VISUAL RULES
   gradients, high-resolution sprite crop or independently scaled character art.
 - Scenes upscale native pixels with nearest-neighbor rendering. UI SVGs use
   shape-rendering="crispEdges" and the same source drawing commands.
-- Patient care uses one cutaway ambulance compartment: ribbed floor, cot rails,
-  rear double doors, mounted monitor, side cabinetry and attendant bench.
+- Patient care uses a large fixed bedside view inside the ambulance: floor
+  panels, cot rails, privacy panel, oxygen cylinder and side cabinetry. The
+  patient is centered; assessment, airway and treatment hold fixed positions.
+  Wide and portrait layouts preserve large figures and direct touch access.
 - Dispatch uses a side-view driving loop with an original 120 x 64 pixel
   ambulance. The vehicle has a white/gray box body, muted red stripe, blue roof
   beacon, sloped windshield and dark tires with four pixel wheel phases.
@@ -38,11 +41,13 @@ PulsePixel.drawPerson(ctx, x, y, {role, scale, back, walking, working, frame}).
 PulsePixel.drawPatient(ctx, x, y, {ageBand, sex, skinTone, pose, frame, devices, scale}).
 PulsePatientModel.resolve(caseOrProfile): stable age/sex/appearance profile.
 PulsePatientArt.drawPortrait / drawWorld / describe: shared patient art and anchors.
+PulsePatientArt.drawClinician(ctx, x, y, {role, working, frame, scale}).
 PulsePixel.drawProp(ctx, name, x, y, {scale, live}).
 PulsePixel.icon(name): safe standalone inline SVG using the same pixel shapes.
 
 All x/y positions use the bottom-center anchor. Scale is an integer of at least
-one. Person dimensions are 20 x 31 pixels; the patient-bed unit is 58 x 48.
+one. Active clinicians are 48 x 100, the main patient portrait is 128 x 144,
+and the legacy patient-bed unit is 58 x 48.
 Props include monitor, cart/equipment/care, plant, radio, chart/handoff/results,
 tests, cabinet and desk/dispatch. Ambulance fixtures include mounted-monitor and
 tablet. The ambulance-side prop accepts frame (0–3) and live (beacon on).
