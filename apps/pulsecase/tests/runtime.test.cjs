@@ -24,13 +24,14 @@ function runtime() {
   };
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(appDir, 'cases.js'), 'utf8'), context);
+  require('./load-cases.cjs').loadCases(context);
   vm.runInContext(fs.readFileSync(path.join(appDir, 'app.js'), 'utf8') + `
     globalThis.api={
       startCase, queueCommand, applyAction, advance, repeatTest, openTest,
       goalDone, treatmentMatches, criticalProgress, studyObjectiveSummary,
       changeTrapPressure, labTable, mainCase, room, exam, orders, care, debrief, finish,
-      state:()=>g, cases:CASES, treatments:TREAT, tests:TESTS,
+      state:()=>g, cases:CASES, treatments:TREAT, tests:TESTS, assessments:ASSESS,
+      vitalDisplay, testModeled, ecgModeled, monitorSignal, registerPanel,
       setMode:value=>{mode=value}, setTime:value=>{g.time=value},
       overlay:()=>document.getElementById('overlay-root').innerHTML
     };
@@ -38,17 +39,21 @@ function runtime() {
   const api = sandbox.api;
   api.sandbox = sandbox;
   api.act = (id, kind = 'treat') => api.applyAction({ id, kind, preset: 'standard' });
-  api.collect = id => { api.act(id, 'test'); const sample = api.state().ordered[id]; api.setTime(sample.ready); return sample; };
+  api.collect = id => { api.act(id, 'test'); const sample = api.state().ordered[id]; assert.ok(sample, api.state().caseId + ': unavailable test ' + id); api.setTime(sample.ready); return sample; };
   return api;
 }
 
+test('the complete planned catalog is present', () => {
+  const a = runtime();
+  assert.equal(a.cases.length, 226, 'Every planned encounter, including named variants and six resuscitation states, must be registered');
+});
+
 test('every authored case has executable care targets and valid initial physiology', () => {
   const a = runtime();
-  assert.equal(a.cases.length, 18);
   assert.equal(new Set(a.cases.map(c => c.id)).size, a.cases.length);
   for (const c of a.cases) {
     for (const key of ['hr', 'sbp', 'dbp', 'rr', 'spo2', 'temp']) assert.ok(Number.isFinite(c.vitals[key]), `${c.id}: ${key}`);
-    assert.ok(c.vitals.sbp > c.vitals.dbp, `${c.id}: pulse pressure`);
+    assert.ok(c.arrest ? c.vitals.sbp === 0 && c.vitals.dbp === 0 : c.vitals.sbp > c.vitals.dbp, `${c.id}: pulse pressure`);
     assert.ok(c.goals.length, `${c.id}: no care objectives`);
     for (const goal of c.goals) {
       const choices = [goal, ...(c.goalOptions?.[goal] || [])];
@@ -214,9 +219,10 @@ test('the DKA insulin/electrolyte pathway waits for appropriate diagnostic prere
   assert.equal(a.goalDone('dka_pathway'), true);
 });
 
-test('all eighteen cases admit a complete accepted care pathway with reassessment and handoff', () => {
-  const a = runtime();
+test('every planned encounter admits a complete accepted care pathway with reassessment and handoff', () => {
+  const a = runtime(), failures = [];
   for (const c of a.cases) {
+   try {
     a.startCase(c.id);
     for (const id of c.assessmentTargets || []) a.act(id, 'assess');
     for (const id of c.testTargets || []) a.collect(id);
@@ -253,7 +259,9 @@ test('all eighteen cases admit a complete accepted care pathway with reassessmen
     assert.equal(summary.handoff.met, true, `${c.id}: handoff not recognized`);
     assert.equal(a.state().errors.length, 0, `${c.id}: accepted care produced errors: ${a.state().errors.join('; ')}`);
     assert.equal(a.state().finishReason, 'handoff');
+   } catch (error) { failures.push(c.id + ': ' + error.message); }
   }
+  assert.deepEqual(failures, []);
 });
 
 test('handoff completion requires a recorded working explanation', () => {
@@ -301,4 +309,178 @@ test('each completed encounter records progress once and replay starts a separat
   assert.ok(a.debrief().includes('Return to case library'));
   a.startCase('c18'); a.finish('handoff');
   assert.equal(saves, 2);
+});
+
+test('required examinations and narrative studies have case-specific evidence', () => {
+  const a = runtime(), issues = [];
+  for (const c of a.cases) {
+    for (const id of c.assessmentTargets || []) {
+      if (!a.assessments.some(x => x.id === id)) issues.push(c.id + ': unavailable assessment ' + id);
+      const finding = id === 'history' ? c.history : c.exam[id];
+      if (!finding || finding.startsWith('No additional finding is modeled')) issues.push(c.id + ': missing required finding ' + id);
+    }
+    for (const id of c.testTargets || []) {
+      const test = a.tests.find(t => t.id === id);
+      if (test?.kind === 'report' && !c.testReports?.[id] && !(id === 'limb_xray' && c.limbXray)) issues.push(c.id + ': missing required report ' + id);
+    }
+    if (!c.sources?.length) issues.push(c.id + ': no clinical reference');
+  }
+  assert.deepEqual(issues, []);
+});
+
+test('narrative ECG reports retain collection-time evidence across treatment', () => {
+  const a = runtime(); a.startCase('med22');
+  const before = a.collect('ecg12');
+  a.openTest('ecg12');
+  assert.ok(a.overlay().includes('SIMULATED STUDY REPORT'));
+  assert.equal(a.overlay().includes('Schematic 12-lead'), false);
+  a.act('iv'); a.act('metoprolol');
+  const after = a.collect('ecg12');
+  assert.notEqual(before.report, after.report);
+  assert.equal(before.report, a.cases.find(c => c.id === 'med22').testReports.ecg12);
+  a.state().monitorOn = true;
+  assert.equal(a.vitalDisplay('hr').unit, 'RHYTHM REPORT');
+});
+
+test('ongoing arrest care cannot manufacture ROSC or a reliable cuff and pulse-ox reading', () => {
+  const a = runtime();
+  for (const id of ['res01', 'res02', 'res03', 'res04']) {
+    a.startCase(id); a.state().monitorOn = true;
+    a.act('compressions'); a.act('bvm'); a.act('iv'); a.advance(30); a.act('recheck');
+    assert.equal(a.state().vitals.sbp, 0, id);
+    assert.equal(a.state().vitals.dbp, 0, id);
+    assert.equal(a.vitalDisplay('bp').value, '—', id);
+    assert.equal(a.vitalDisplay('spo2').unit, 'NO RELIABLE SIGNAL', id);
+    assert.ok(a.state().events.some(e => JSON.stringify(e).includes('no spontaneous pulse')), id);
+  }
+});
+
+test('a nonshockable rhythm does not accept defibrillation as useful care', () => {
+  const a = runtime();
+  for (const id of ['res03', 'res04']) {
+    a.startCase(id); a.act('defib');
+    assert.equal(a.state().effectiveActions.includes('defib'), false);
+    assert.equal(a.state().errors.length, 1);
+  }
+});
+
+test('apnea has no exhaled CO2 reading until ventilation is supported', () => {
+  const a = runtime(); a.startCase('res06'); a.state().monitorOn = true;
+  assert.equal(a.vitalDisplay('etco2').value, '—');
+  a.act('oxygen'); assert.equal(a.state().vitals.rr, 0);
+  a.act('bvm');
+  assert.equal(a.state().vitals.rr, 10);
+  assert.notEqual(a.vitalDisplay('etco2').value, '—');
+});
+
+test('an unauthored additional investigation is not reported as normal', () => {
+  const a = runtime(); a.startCase('res06');
+  a.collect('bnp'); a.openTest('bnp');
+  assert.ok(a.overlay().includes('This is not a normal or negative result.'));
+  assert.equal(a.overlay().includes('45 pg/mL'), false);
+  a.collect('xray'); a.openTest('xray');
+  assert.equal(a.overlay().includes('Schematic chest image'), false);
+});
+
+test('newborn values are not labeled using adult laboratory or vital-sign ranges', () => {
+  const a = runtime(); a.startCase('sp25'); a.state().monitorOn = true;
+  assert.equal(a.vitalDisplay('bp').status, '');
+  a.collect('glucose');
+  const report = a.labTable('glucose');
+  assert.ok(report.includes('Age-specific range not modeled'));
+  assert.equal(report.includes('70–100 fasting'), false);
+});
+
+test('register search persists through action-driven renders and stays separate by care section', () => {
+  const a = runtime(); a.startCase('res06');
+  a.state().registerQueries.test = 'glucose';
+  const initial = a.orders();
+  a.act('airway', 'assess');
+  const refreshed = a.orders();
+  assert.ok(initial.includes('value="glucose"'));
+  assert.ok(refreshed.includes('value="glucose"'));
+  assert.match(refreshed, /data-search="12-lead ecg monitoring  " hidden/);
+  a.state().registerQueries['treat-med'] = 'naloxone';
+  assert.ok(a.care().includes('value="naloxone"'));
+  a.state().careSection = 'procedure';
+  assert.equal(a.care().includes('value="naloxone"'), false);
+});
+
+test('prioritized care remains reachable with action time, result delays, and deterioration active', () => {
+  const a = runtime(), failures = [];
+  for (const c of a.cases) {
+    try {
+      a.startCase(c.id);
+      const timed = (id, kind='treat') => {
+        const catalog = kind === 'assess' ? a.assessments : kind === 'test' ? a.tests : a.treatments;
+        const item = catalog.find(x => x.id === id);
+        assert.ok(item, c.id + ': unavailable timed action ' + id);
+        a.advance(item.cost + 12); // execution plus a conservative relay allowance
+        assert.equal(a.state().finished, false, c.id + ': deteriorated before ' + id);
+        a.act(id, kind);
+      };
+      const collectReady = id => {
+        if (!(a.state().testHistory[id] || []).length) timed(id, 'test');
+        const sample = a.state().ordered[id];
+        if (sample.ready > a.state().time) a.advance(sample.ready - a.state().time);
+      };
+      const satisfy = (goal, stack=[]) => {
+        if (a.goalDone(goal)) return;
+        assert.ok(!stack.includes(goal), c.id + ': cyclic care prerequisite');
+        const choices = c.goalOptions?.[goal] || [goal];
+        const item = choices.map(id => a.treatments.find(x => x.id === id)).find(Boolean);
+        assert.ok(item, c.id + ': missing action ' + goal);
+        const req = c.actionRequirements?.[item.id] || {};
+        for (const id of req.assessments || []) if (!a.state().observations.some(o => o.id === id)) timed(id, 'assess');
+        for (const prerequisite of req.goals || []) satisfy(prerequisite, [...stack, goal]);
+        for (const id of req.tests || []) collectReady(id);
+        if (item.iv && !a.state().performed.some(id => ['iv','iv2','io'].includes(id))) timed('iv');
+        timed(item.id);
+        assert.equal(a.goalDone(goal), true, c.id + ': timed care was not accepted for ' + goal);
+      };
+      for (const id of ['airway','breathing','circulation']) if ((c.assessmentTargets || []).includes(id)) timed(id,'assess');
+      for (const goal of c.criticalGoals || []) satisfy(goal);
+      for (const id of c.assessmentTargets || []) if (!a.state().observations.some(o => o.id === id)) timed(id,'assess');
+      for (const goal of c.goals) satisfy(goal);
+      // Collect other required studies together so processing can overlap.
+      for (const id of c.testTargets || []) if (!a.state().testHistory[id]?.length) timed(id,'test');
+      const pending = Object.values(a.state().ordered).map(s => s.ready - a.state().time);
+      if (pending.length && Math.max(...pending) > 0) a.advance(Math.max(...pending));
+      for (const id of c.reassessmentTargets?.length ? c.reassessmentTargets : ['vitals']) {
+        if (id === 'vitals') timed('recheck');
+        else if (a.tests.some(t => t.id === id)) { timed(id,'test'); const s=a.state().ordered[id]; if(s.ready>a.state().time)a.advance(s.ready-a.state().time); }
+        else timed(id,'assess');
+      }
+      assert.equal(a.state().finished, false, c.id + ': could not reach handoff');
+      assert.equal(a.state().errors.length, 0, c.id + ': timed path produced harm');
+      a.state().workingDx = c.dx; a.finish('handoff');
+      assert.equal(a.studyObjectiveSummary().reassessment.met, true, c.id + ': timed follow-up missing');
+    } catch (error) { failures.push(c.id + ': ' + error.message); }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('myxedema care requires delivered ventilation and adrenal coverage before thyroid replacement', () => {
+  const a = runtime(); a.startCase('med57');
+  a.act('advanced_airway');
+  assert.equal(a.goalDone('ventilation'), false);
+  a.act('bvm');
+  assert.equal(a.goalDone('ventilation'), true);
+  assert.ok(a.state().vitals.rr > 9);
+  a.act('iv'); a.act('thyroid_replacement');
+  assert.equal(a.goalDone('thyroid_replacement'), false);
+  a.act('hydrocortisone'); a.act('thyroid_replacement');
+  assert.equal(a.goalDone('thyroid_replacement'), true);
+});
+
+test('adrenal-crisis completion includes correction and repeat measurement of its low glucose', () => {
+  const a = runtime(); a.startCase('med55'); a.collect('glucose');
+  a.act('iv'); a.act('hydrocortisone'); a.act('fluids'); a.act('consult');
+  assert.ok(a.studyObjectiveSummary().care.met < a.studyObjectiveSummary().care.total);
+  a.act('dextrose');
+  assert.ok(a.state().labs.glucose > 70);
+  a.act('circulation','assess'); a.act('circulation','assess');
+  assert.equal(a.studyObjectiveSummary().reassessment.met, false);
+  a.collect('glucose');
+  assert.equal(a.studyObjectiveSummary().reassessment.met, true);
 });

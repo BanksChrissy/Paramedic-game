@@ -3,7 +3,8 @@
   'use strict';
 
   const STORAGE_KEY = 'pulsecase.study.progress.v1';
-  const state = { selection: 'unknown', category: 'all', status: 'all', query: '', lastCaseId: null, sessionOnly: false };
+  const PAGE_SIZE = 12;
+  const state = { selection: 'unknown', category: 'all', status: 'all', query: '', page: 0, lastCaseId: null, sessionOnly: false };
   const recorded = new WeakSet();
   const arrowIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18 18 6M6 6h12v12"/></svg>';
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -95,7 +96,14 @@
   function resultsHTML(list) {
     const cases = allCases();
     if (!list.length) return `<div class="study-empty"><h3>No matching cases</h3><p>Try a different complaint, category, or progress filter.</p><button type="button" class="study-secondary" onclick="StudyLibrary.resetFilters()">Reset filters</button></div>`;
-    return list.map(c => caseCard(c, Math.max(0, cases.findIndex(item => item.id === c.id)))).join('');
+    state.page = Math.max(0, Math.min(state.page, Math.ceil(list.length / PAGE_SIZE) - 1));
+    return list.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE).map(c => caseCard(c, Math.max(0, cases.findIndex(item => item.id === c.id)))).join('');
+  }
+  function paginationHTML(list) {
+    const pages = Math.ceil(list.length / PAGE_SIZE);
+    if (pages < 2) return '';
+    state.page = Math.max(0, Math.min(state.page, pages - 1));
+    return `<nav class="study-pagination" aria-label="Case library pages"><span>Showing ${state.page * PAGE_SIZE + 1}–${Math.min((state.page + 1) * PAGE_SIZE, list.length)} of ${list.length}</span><div><button type="button" class="study-secondary" ${state.page === 0 ? 'disabled' : ''} onclick="StudyLibrary.setPage(${state.page - 1})">Previous</button><span aria-live="polite">Page ${state.page + 1} / ${pages}</span><button type="button" class="study-secondary" ${state.page >= pages - 1 ? 'disabled' : ''} onclick="StudyLibrary.setPage(${state.page + 1})">Next</button></div></nav>`;
   }
   function renderHome() {
     const cases = allCases();
@@ -117,6 +125,7 @@
             <label><span>CATEGORY</span><select aria-label="Filter by category" onchange="StudyLibrary.setCategory(this.value)"><option value="all">All categories</option>${categories.map(c => `<option value="${html(c.id)}" ${state.category === c.id ? 'selected' : ''}>${html(c.label)}</option>`).join('')}</select></label>
             <label><span>PROGRESS</span><select aria-label="Filter by progress" onchange="StudyLibrary.setStatus(this.value)">${[['all', 'All cases'], ['new', 'Not attempted'], ['review', 'Review needed'], ['completed', 'Practice targets met']].map(([id, label]) => `<option value="${id}" ${state.status === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
           </div>
+          <div id="study-pagination">${paginationHTML(visible)}</div>
           <div class="study-case-grid" id="study-case-grid">${resultsHTML(visible)}</div>
         </section>
         <footer class="study-footer"><span>Fictional patients · authored treatment responses · synthetic teaching media</span><span>${state.sessionOnly ? 'Progress is kept for this session only.' : 'Progress is saved on this device.'}</span></footer>
@@ -128,6 +137,8 @@
     const list = visibleCases(), grid = document.getElementById('study-case-grid');
     if (!grid) return;
     grid.innerHTML = resultsHTML(list);
+    const pagination = document.getElementById('study-pagination');
+    if (pagination) pagination.innerHTML = paginationHTML(list);
     const count = document.getElementById('study-visible-count'), random = document.getElementById('study-random'), randomCount = document.getElementById('study-random-count');
     if (count) count.textContent = list.length + ' of ' + allCases().length + ' cases';
     if (random) random.disabled = list.length === 0;
@@ -137,12 +148,14 @@
     if (!['unknown', 'focused'].includes(value)) return;
     if (state.selection !== value) state.query = '';
     state.selection = value;
+    state.page = 0;
     refresh();
   }
-  function setCategory(value) { state.category = String(value); refreshResults(); }
-  function setStatus(value) { state.status = ['all', 'new', 'review', 'completed'].includes(value) ? value : 'all'; refreshResults(); }
-  function setSearch(value) { state.query = String(value).slice(0, 180); refreshResults(); }
-  function resetFilters() { state.category = 'all'; state.status = 'all'; state.query = ''; refresh(); }
+  function setCategory(value) { state.category = String(value); state.page = 0; refreshResults(); }
+  function setStatus(value) { state.status = ['all', 'new', 'review', 'completed'].includes(value) ? value : 'all'; state.page = 0; refreshResults(); }
+  function setSearch(value) { state.query = String(value).slice(0, 180); state.page = 0; refreshResults(); }
+  function setPage(value) { state.page = Math.max(0, Math.min(Math.floor(Number(value) || 0), Math.max(0, Math.ceil(visibleCases().length / PAGE_SIZE) - 1))); refreshResults(); }
+  function resetFilters() { state.category = 'all'; state.status = 'all'; state.query = ''; state.page = 0; refresh(); }
   function pickCase(cases) {
     const candidates = visibleCases(Array.isArray(cases) ? cases : allCases());
     if (!candidates.length) return null;
@@ -235,5 +248,5 @@
       <p class="study-review-foot">Checks describe recorded actions and returned results. They do not establish clinical competency.${state.sessionOnly ? ' Progress is kept for this session only.' : ''}</p>
     </section>`;
   }
-  window.StudyLibrary = { renderHome, pickCase, recordCompletion, debriefPanel, setSelectionMode, setCategory, setStatus, setSearch, resetFilters, startRandom, launch, isFocused: () => state.selection === 'focused', getSelectionMode: () => state.selection, visibleCases, progressFor, evidence };
+  window.StudyLibrary = { renderHome, pickCase, recordCompletion, debriefPanel, setSelectionMode, setCategory, setStatus, setSearch, setPage, resetFilters, startRandom, launch, isFocused: () => state.selection === 'focused', getSelectionMode: () => state.selection, visibleCases, progressFor, evidence };
 }());

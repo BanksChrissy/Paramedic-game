@@ -56,7 +56,7 @@ function runFor(c, overrides = {}) {
 test('unknown selection conceals every authored diagnosis in text, accessible labels, and search', () => {
   const actual = { window: {} };
   vm.createContext(actual);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'cases.js'), 'utf8'), actual);
+  require('./load-cases.cjs').loadCases(actual);
   const cases = actual.window.PULSE_CASES;
   const { library } = createEnvironment({ cases });
   const output = library.renderHome();
@@ -110,6 +110,22 @@ test('case launch and random-start controls invoke the existing runtime', () => 
   vm.runInContext('startedCase = null', context);
   library.startRandom();
   assert.equal(vm.runInContext('startedCase', context), null);
+});
+
+test('large banks paginate without narrowing the search or random-selection pool', () => {
+  const cases = Array.from({length:31}, (_, i) => ({...fixtureCases[0],id:'paging'+i,chief:'Complaint '+i,dx:'Pathology '+i}));
+  const {library} = createEnvironment({cases});
+  let output = library.renderHome();
+  assert.equal((output.match(/class="study-card"/g) || []).length, 12);
+  assert.ok(output.includes('Page 1 / 3'));
+  assert.equal(library.visibleCases().length, 31);
+  library.setPage(2); output = library.renderHome();
+  assert.equal((output.match(/class="study-card"/g) || []).length, 7);
+  assert.ok(output.includes('Page 3 / 3'));
+  library.setSearch('Complaint 5'); output = library.renderHome();
+  assert.equal(library.visibleCases().length, 1);
+  assert.ok(output.includes('data-case="paging5"'));
+  assert.equal(library.pickCase(cases).id, 'paging5');
 });
 
 test('finishing a run counts once and progress survives a reload', () => {

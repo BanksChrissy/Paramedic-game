@@ -37,6 +37,11 @@
 .study-filters input::placeholder{color:#869b9f;opacity:1}
 .study-filters input:focus-visible,.study-filters select:focus-visible{outline:2px solid var(--mint)}
 .study-case-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.study-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 15px;color:#a7bbbd;font-size:11px}
+.study-pagination>div{display:flex;align-items:center;gap:12px}
+.study-pagination .study-secondary{min-height:40px;padding:8px 12px}
+.study-pagination button:disabled{opacity:.4;cursor:default}
+@media(max-width:650px){.study-pagination{align-items:flex-start;flex-direction:column}.study-pagination>div{width:100%;justify-content:space-between}.study-pagination .study-secondary{min-height:44px}}
 .study-card{--case-accent:#8eaa9c;position:relative;min-width:0;background:#182228;border:1px solid #34444b;border-top:2px solid var(--case-accent);border-radius:3px;padding:16px 16px 0;display:flex;flex-direction:column;min-height:254px}
 .study-card[data-group="respiratory"]{--case-accent:#86bac6}
 .study-card[data-group="cardiac"]{--case-accent:#cf968b}

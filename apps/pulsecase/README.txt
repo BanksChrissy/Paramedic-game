@@ -1,3 +1,69 @@
+PULSE//CASE V12 — COMPLETE PLANNED PATHOLOGY BANK
+
+RELEASE SCOPE
+226 playable encounters now cover the agreed fourteen clinical areas plus six
+resuscitation encounters. This includes the original 18, 202 additional pathology
+and presentation variants, and the six resuscitation states. It is coverage of the
+agreed catalog, not a claim to contain every disease in medicine.
+
+Open PATHOLOGY_COVERAGE.md for the complete case-by-case inventory.
+case-bank.json provides the same coverage with case IDs, evidence objectives,
+care targets, reassessment targets and clinical reference links.
+
+WHAT CHANGED
+- Medical: 70 additional respiratory, cardiac, neurologic, endocrine/metabolic,
+  infectious, allergic and hematologic encounters.
+- Injury/toxicology: 67 additional GI, urinary/pelvic, trauma and poisoning cases.
+- Special populations: 65 obstetric, pediatric/neonatal, environmental, behavioral,
+  common-presentation and eye/ENT encounters.
+- Resuscitation: VF, pulseless VT, PEA, asystole, post-ROSC instability and
+  respiratory arrest with a pulse. Initial arrest care ends in an ongoing-care
+  handoff; an accepted command does not manufacture ROSC.
+- Narrative diagnostic reports are preserved at their collection time and can
+  change on later collection after an authored treatment response.
+- Unsupported ECG morphologies show a report prompt rather than a normal-looking
+  waveform. A study without an authored result is explicitly unmodeled.
+- Neonatal/pediatric numbers are not labeled using generic adult reference flags.
+- The library displays twelve cards per page. Search and random selection still
+  include every matching encounter. In-case command searches survive updates.
+- Existing c1-c18 identifiers and device progress remain compatible.
+
+STUDY WORKFLOW
+Choose Unknown patient to reason from presentation, or Focused study to select a
+named pathology. Perform the relevant assessments, request investigations when
+needed, initiate appropriate care, repeat the relevant observations/tests, and
+record a working explanation before handoff. The debrief shows the authored
+pathology, recorded evidence, remaining targets, reasoning notes and sources.
+The free-text differential is displayed for comparison; it is not automatically
+graded for diagnostic accuracy.
+
+The fictional clinical bay includes hospital tests and specialist pathways.
+Requesting specialist care does not mean definitive treatment has finished.
+Patient findings and responses are authored teaching states. This release does
+not implement a validated physiology or pharmacology engine, actual drug doses,
+or step-by-step invasive procedure instructions. It is decision practice.
+
+AUTHORING / VERIFICATION
+Load order: cases.js, case-authoring.js, cases-medical.js,
+cases-injury-toxicology.js, cases-special-populations.js,
+cases-resuscitation.js, library.js, app.js.
+
+Run from this directory:
+  node tools/export-case-bank.cjs
+  node --test tests/*.test.cjs
+
+The suite checks all planned IDs, required case evidence, complete accepted care
+paths, timed prioritized paths with deterioration and test delays, reassessment,
+handoff, retained sample findings, hidden diagnoses, pagination, progress storage,
+and the report/monitor safeguards above. Runtime checks are automated JavaScript
+checks; they are not independent clinical validation.
+
+Static hosting: serve all application files over HTTPS. sw.js caches version 12
+assets, including every case pack. The active workstation and Study/Challenge
+modes are retained.
+
+PREVIOUS RELEASE NOTES
+
 PULSE//CASE V11 — CLINICAL STUDY BANK
 
 The existing workstation now opens into a searchable, filterable scenario library.
