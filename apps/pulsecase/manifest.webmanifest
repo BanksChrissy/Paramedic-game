@@ -1,7 +1,7 @@
 {
-  "name": "Pulse//Case — iPad Workstation",
+  "name": "Pulse//Case — Clinical Study Bank",
   "short_name": "Pulse//Case",
-  "description": "Remote clinical decision game with operator relay",
+  "description": "Clinical scenario practice with unknown patients, focused pathology study and debriefing",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,3 +10,4 @@
   "theme_color": "#0c1013",
   "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
+
