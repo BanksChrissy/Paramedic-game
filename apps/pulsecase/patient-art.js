@@ -193,71 +193,151 @@
     return s.pixels;
   }
   const CLINICIANS = Object.freeze({
-    assessment: { sex: 'female', skinTone: 'medium', hair: 'bob', shirt: '#82937a', light: '#aeb99b', shade: '#596f60', badge: '#cad2b5' },
-    airway: { sex: 'male', skinTone: 'deep', hair: 'short', shirt: '#758f99', light: '#a6b5b6', shade: '#526e78', badge: '#ccdad4' },
-    treatment: { sex: 'female', skinTone: 'light', hair: 'swept', shirt: '#aa8977', light: '#cfb49a', shade: '#7b6259', badge: '#e5cfb0' }
+    assessment: { skinTone: 'medium', hair: 'tied', accent: '#a4bba7' },
+    airway: { skinTone: 'deep', hair: 'short', accent: '#809ba2' },
+    treatment: { skinTone: 'light', hair: 'swept', accent: '#bc8874' }
   });
+  const EMS = Object.freeze({ shirt: '#3f586c', shirtLight: '#5b7484', shirtShade: '#2d4356',
+    pants: '#354958', pantsShade: '#293b49', pantsLight: '#4a5f6b', black: '#273337',
+    reflector: '#b8cac5', glove: '#9bbfc5', gloveShade: '#6f969f', gloveLight: '#bfd5d3' });
   function clinician(options = {}) {
-    const role = Object.hasOwn(CLINICIANS, options.role) ? options.role : 'assessment', u = CLINICIANS[role];
-    const f = Math.max(0, Math.floor(Number(options.frame) || 0)), working = !!options.working, reach = working ? Math.floor(f / 2) % 2 : 0;
-    const o = { ageBand: 'adult', sex: u.sex, skinTone: SKIN[options.skinTone] ? options.skinTone : u.skinTone, hair: options.hair || u.hair, grayHair: false, blink: f % 40 >= 37, expression: 'neutral', skinState: 'baseline' };
-    const s = shape(), r = s.rect, p = s.poly, sk = skinFor(o), pants = '#526562', pantsShade = '#3d504e';
-    // Full human silhouette. All providers share this skeleton and face renderer
-    // with the patient kit; only uniforms, hair and work props change by role.
-    p([[12, 61], [36, 61], [36, 76], [34, 94], [25, 94], [24, 71], [23, 94], [13, 94], [11, 75]], C.ink);
-    p([[13, 62], [34, 62], [34, 75], [32, 93], [27, 93], [25, 70], [22, 70], [21, 93], [15, 93], [13, 75]], pants);
-    p([[13, 65], [17, 67], [18, 89], [15, 93], [13, 75]], pantsShade);
-    p([[28, 67], [34, 65], [33, 79], [32, 93], [29, 93]], pantsShade);
-    r(20, 74, 1, 14, C.cotShade); r(26, 74, 1, 14, C.cotShade);
-    p([[12, 92], [22, 92], [23, 98], [10, 98], [10, 96]], C.ink);
-    p([[26, 92], [34, 92], [38, 96], [38, 98], [25, 98]], C.ink);
-    r(12, 94, 8, 1, C.metalDark); r(27, 94, 7, 1, C.metalDark);
-    r(11, 98, 12, 1, C.contour); r(25, 98, 12, 1, C.contour);
-    // Shoulder seams, narrow collar and trousers avoid the old oversized head.
-    p([[16, 32], [20, 30], [28, 30], [33, 33], [39, 38], [36, 48], [35, 64], [13, 64], [12, 48], [8, 39]], C.ink);
-    p([[16, 33], [20, 32], [28, 32], [32, 34], [37, 39], [34, 48], [34, 62], [14, 62], [14, 47], [10, 39]], u.shirt);
-    p([[17, 34], [22, 36], [26, 36], [32, 35], [31, 61], [17, 61]], u.light);
-    p([[11, 40], [15, 42], [17, 61], [14, 62], [13, 47]], u.shade);
-    p([[33, 40], [37, 39], [34, 48], [34, 62], [31, 61]], u.shade);
-    r(21, 28, 7, 7, sk.shade); r(22, 28, 5, 6, sk.base);
-    p([[18, 33], [23, 36], [21, 39], [17, 35]], C.paper);
-    p([[29, 33], [25, 36], [27, 39], [31, 35]], C.paper);
-    r(23, 37, 2, 24, u.shade); r(24, 41, 1, 1, C.paper); r(24, 47, 1, 1, C.paper); r(24, 53, 1, 1, C.paper);
-    r(27, 42, 6, 7, u.shade); r(28, 42, 4, 5, u.badge); r(29, 43, 2, 1, C.ink); r(29, 45, 2, 1, u.shade);
-    r(14, 61, 20, 3, C.ink); r(22, 61, 5, 3, C.metalDark); r(23, 62, 3, 1, C.paper);
-    r(32, 61, 4, 7, C.ink); r(33, 62, 2, 4, u.shade);
+    const role = Object.hasOwn(CLINICIANS, options.role) ? options.role : 'assessment', member = CLINICIANS[role];
+    const f = Math.max(0, Math.floor(Number(options.frame) || 0)), working = !!options.working;
+    const reach = working ? Math.floor(f / 2) % 2 : 0, blink = f % 40 >= 37;
+    const sk = SKIN[options.skinTone] || SKIN[member.skinTone], hair = options.hair || member.hair;
+    const s = shape(), r = s.rect, p = s.poly, u = EMS;
+    // One uniform and skeleton for the whole ambulance crew. The fixed cell and
+    // bottom-center anchor are shared by bedside figures and UI thumbnails.
+    // Trousers have separate thighs, knees, cargo pockets and a grounded stance.
+    p([[12, 60], [36, 60], [36, 77], [34, 94], [26, 94], [24, 72], [22, 94], [13, 94], [11, 77]], C.ink);
+    p([[13, 62], [35, 62], [34, 77], [32, 93], [27, 93], [26, 73], [24, 69], [21, 73], [20, 93], [15, 93], [13, 77]], u.pants);
+    p([[13, 65], [17, 66], [17, 77], [18, 92], [15, 92], [13, 77]], u.pantsShade);
+    p([[30, 66], [35, 64], [34, 78], [32, 93], [29, 93]], u.pantsShade);
+    r(18, 69, 2, 11, u.pantsLight); r(27, 69, 2, 10, u.pantsLight);
+    r(12, 70, 7, 10, C.ink); r(13, 71, 5, 8, u.pants); r(13, 71, 5, 2, u.pantsLight);
+    r(29, 70, 7, 10, C.ink); r(30, 71, 5, 8, u.pants); r(30, 71, 5, 2, u.pantsLight);
+    r(15, 84, 6, 1, u.pantsShade); r(27, 84, 6, 1, u.pantsShade);
+    r(15, 90, 6, 2, u.pantsLight); r(27, 90, 6, 2, u.pantsLight);
+    // Black ankle boots, with small toe caps instead of broad cartoon feet.
+    p([[14, 91], [22, 91], [22, 98], [10, 98], [10, 96], [13, 94]], u.black);
+    p([[26, 91], [34, 91], [35, 94], [38, 96], [38, 98], [26, 98]], u.black);
+    r(14, 93, 7, 1, u.pantsShade); r(27, 93, 6, 1, u.pantsShade);
+    r(12, 96, 8, 1, C.metalDark); r(28, 96, 8, 1, C.metalDark);
+    r(10, 98, 12, 1, C.ink); r(26, 98, 12, 1, C.ink);
+    // Tucked navy shirt: broad shoulders, short sleeves and a fitted waist.
+    p([[16, 32], [21, 30], [27, 30], [32, 32], [39, 35], [40, 42], [36, 47], [35, 62], [13, 62], [12, 47], [7, 42], [8, 35]], C.ink);
+    p([[16, 33], [21, 32], [27, 32], [32, 33], [38, 36], [38, 42], [34, 46], [34, 61], [14, 61], [14, 46], [9, 42], [9, 36]], u.shirt);
+    p([[16, 34], [20, 34], [23, 38], [27, 34], [32, 35], [31, 59], [17, 59]], u.shirtLight);
+    p([[14, 43], [17, 44], [18, 59], [14, 61]], u.shirtShade);
+    p([[31, 43], [35, 43], [34, 61], [30, 59]], u.shirtShade);
+    r(22, 36, 3, 24, u.shirt); r(24, 38, 1, 22, u.shirtShade);
+    // Small pockets and nameplate remain legible at the scene's native size.
+    r(16, 47, 7, 8, u.shirtShade); r(17, 49, 5, 5, u.shirt); r(16, 47, 7, 2, u.shirtLight);
+    r(27, 47, 6, 8, u.shirtShade); r(28, 49, 4, 5, u.shirt); r(27, 47, 6, 2, member.accent);
+    r(27, 40, 6, 2, u.reflector); r(28, 40, 4, 1, C.paper);
+    r(15, 44, 20, 2, u.reflector); r(24, 44, 1, 2, u.shirtShade);
+    r(24, 41, 1, 1, C.metal); r(24, 50, 1, 1, C.metal); r(24, 56, 1, 1, C.metal);
+    // Black duty belt, buckle, clipped radio and a closed equipment pouch.
+    r(13, 60, 22, 4, u.black); r(22, 60, 5, 3, C.metalDark); r(23, 61, 3, 1, u.reflector);
+    r(13, 60, 3, 4, u.shirtShade); r(31, 60, 3, 4, u.shirtShade);
+    r(10, 59, 5, 10, u.black); r(11, 57, 1, 4, u.black); r(11, 61, 3, 2, C.metalDark); r(11, 65, 3, 1, u.shirtLight);
+    r(33, 61, 5, 8, u.black); r(34, 62, 3, 2, u.pantsLight);
+    // Neck and a navy turn-down collar, with a dark undershirt at the opening.
+    r(20, 27, 8, 7, sk.shade); r(22, 28, 5, 6, sk.base);
+    p([[20, 33], [24, 36], [28, 33], [27, 38], [21, 38]], u.black);
+    p([[18, 32], [22, 34], [23, 38], [18, 36], [16, 34]], u.shirtLight);
+    p([[29, 32], [32, 34], [29, 37], [25, 38], [26, 34]], u.shirtLight);
+    s.line(18, 35, 22, 38, u.shirtShade); s.line(26, 38, 30, 35, u.shirtShade);
+    // Short sleeves expose forearms. Work poses bend at the elbow toward a
+    // held instrument; only the hands/instrument move a pixel between frames.
     if (working) {
-      // Shared two-frame reach; the task engine decides when a provider works.
-      p([[9, 38], [14, 40], [12, 52], [18, 57 - reach], [16, 63 - reach], [6, 57], [5, 52]], C.ink);
-      p([[9, 40], [12, 41], [10, 53], [16, 58 - reach], [15, 61 - reach], [7, 56], [7, 52]], u.shirt);
-      p([[35, 40], [39, 38], [42, 53], [40, 58], [31, 64 - reach], [28, 59 - reach], [35, 53]], C.ink);
-      p([[36, 41], [38, 40], [40, 53], [38, 57], [32, 61 - reach], [30, 59 - reach], [37, 54]], u.shirt);
-      r(15, 57 - reach, 5, 5, C.tube); r(28, 58 - reach, 5, 5, C.tube);
-      if (role === 'assessment') {
-        p([[18, 51 - reach], [31, 53 - reach], [29, 68 - reach], [16, 65 - reach]], C.ink);
-        p([[19, 52 - reach], [30, 54 - reach], [28, 66 - reach], [17, 64 - reach]], C.paper);
-        r(22, 52 - reach, 5, 2, C.metalDark); r(20, 57 - reach, 7, 1, C.cotShade); r(20, 60 - reach, 6, 1, C.cotShade); r(19, 63 - reach, 7, 1, C.cotShade);
-        r(16, 59 - reach, 3, 4, C.tube); r(28, 60 - reach, 3, 4, C.tube);
-      } else if (role === 'airway') {
-        p([[21, 55 - reach], [28, 55 - reach], [31, 59 - reach], [31, 64 - reach], [28, 67 - reach], [21, 67 - reach], [18, 64 - reach], [18, 59 - reach]], C.ink);
-        p([[21, 56 - reach], [27, 56 - reach], [30, 59 - reach], [30, 63 - reach], [27, 66 - reach], [22, 66 - reach], [19, 63 - reach], [19, 60 - reach]], C.teal);
-        r(23, 54 - reach, 4, 3, C.tube); r(21, 59 - reach, 3, 5, C.cot); r(29, 59 - reach, 3, 5, C.tube);
-      } else {
-        r(15, 61 - reach, 21, 4, C.ink); r(16, 61 - reach, 19, 2, C.metal); r(18, 57 - reach, 4, 4, C.paper); r(19, 56 - reach, 2, 2, C.teal);
-        s.line(25, 55 - reach, 31, 59 - reach, C.ink); s.line(26, 55 - reach, 32, 59 - reach, C.paper); r(24, 54 - reach, 3, 1, C.metalDark);
-      }
+      p([[8, 42], [14, 43], [12, 52], [19, 56 - reach], [18, 62 - reach], [8, 57], [5, 52]], C.ink);
+      p([[8, 44], [12, 44], [10, 52], [18, 57 - reach], [17, 60 - reach], [8, 55], [7, 51]], sk.base);
+      s.line(8, 48, 8, 52, sk.light); s.line(9, 54, 15, 58 - reach, sk.shade);
+      p([[34, 43], [40, 42], [43, 52], [40, 57], [30, 62 - reach], [28, 56 - reach], [36, 52]], C.ink);
+      p([[36, 44], [39, 44], [41, 51], [38, 55], [31, 60 - reach], [30, 57 - reach], [38, 52]], sk.base);
+      s.line(39, 48, 40, 51, sk.light); s.line(36, 55, 31, 58 - reach, sk.shade);
     } else {
-      p([[9, 38], [14, 40], [12, 59], [10, 64], [5, 63], [5, 54]], C.ink);
-      p([[9, 40], [12, 41], [10, 59], [7, 59], [7, 53]], u.shirt);
-      p([[35, 40], [39, 38], [43, 54], [42, 64], [37, 64], [35, 59]], C.ink);
-      p([[36, 41], [38, 40], [41, 54], [40, 60], [37, 60]], u.shirt);
-      r(6, 60, 5, 8, C.contour); r(7, 60, 3, 7, sk.base); r(8, 61, 1, 3, sk.light);
-      r(37, 61, 5, 8, C.contour); r(38, 61, 3, 7, sk.base); r(39, 62, 1, 3, sk.light);
+      p([[8, 42], [14, 43], [12, 58], [11, 64], [5, 64], [5, 55]], C.ink);
+      p([[8, 44], [12, 44], [10, 58], [7, 59], [7, 54]], sk.base);
+      r(8, 45, 2, 9, sk.light); r(7, 55, 3, 3, sk.shade);
+      p([[34, 43], [40, 42], [43, 55], [42, 64], [36, 64], [35, 57]], C.ink);
+      p([[36, 44], [39, 44], [41, 55], [40, 59], [37, 58]], sk.base);
+      r(38, 46, 1, 8, sk.light); r(37, 55, 3, 3, sk.shade);
+      p([[6, 58], [11, 58], [12, 61], [11, 67], [6, 67], [5, 64]], C.ink);
+      p([[7, 59], [10, 59], [11, 61], [10, 66], [7, 66], [6, 63]], u.glove);
+      r(7, 60, 3, 2, u.gloveLight); r(9, 63, 1, 3, u.gloveShade);
+      p([[37, 58], [42, 58], [43, 64], [42, 67], [37, 67], [36, 61]], C.ink);
+      p([[38, 59], [41, 59], [42, 63], [41, 66], [38, 66], [37, 61]], u.glove);
+      r(38, 60, 3, 2, u.gloveLight); r(38, 63, 1, 3, u.gloveShade);
     }
-    const rig = { hx: 15, top: 4, hw: 18, hh: 25, cx: 24, young: false, mature: true, mouth: { x: 24, y: 24 } };
-    face(s, o, rig);
-    if (role === 'airway') { r(16, 22, 16, 1, C.cotShade); p([[19, 21], [29, 21], [30, 25], [28, 28], [21, 28], [18, 25]], C.paper); r(20, 24, 8, 1, C.linenShade); }
-    if (role === 'assessment') { s.line(17, 34, 17, 44, C.ink); s.line(17, 44, 20, 47, C.ink); s.line(20, 47, 22, 45, C.ink); r(19, 46, 3, 3, C.metalDark); }
+    // Sleeve caps, shoulder epaulettes and an original small EMS insignia.
+    p([[9, 34], [16, 34], [15, 45], [7, 45], [6, 40]], C.ink);
+    p([[10, 35], [14, 35], [14, 44], [8, 44], [8, 39]], u.shirt);
+    p([[32, 34], [39, 34], [42, 40], [41, 45], [33, 45]], C.ink);
+    p([[33, 35], [38, 35], [40, 39], [40, 44], [34, 44]], u.shirt);
+    r(9, 35, 7, 2, u.black); r(10, 35, 5, 1, u.shirtLight); r(14, 35, 1, 1, C.metal);
+    r(32, 35, 7, 2, u.black); r(33, 35, 5, 1, u.shirtLight); r(33, 35, 1, 1, C.metal);
+    r(9, 39, 4, 4, u.shirtShade); r(10, 39, 2, 4, C.paper); r(9, 40, 4, 2, C.paper);
+    r(35, 39, 4, 3, member.accent); r(36, 39, 2, 1, C.paper);
+    r(8, 44, 6, 1, u.shirtShade); r(34, 44, 6, 1, u.shirtShade);
+    // Shoulder microphone cable and clipped speaker, distinct from the badge.
+    r(17, 37, 3, 5, u.black); r(18, 38, 1, 2, C.metalDark);
+    s.line(17, 42, 15, 45, u.black); s.line(15, 45, 15, 49, u.black);
+    // Clean face geometry deliberately avoids the patient's diagnostic lines.
+    // Hair and skin vary by crew member, while every face uses the same grid.
+    if (['tied', 'bob', 'long'].includes(hair)) {
+      p([[27, 3], [32, 3], [35, 6], [35, 10], [32, 13], [28, 11], [26, 7]], C.ink);
+      p([[28, 4], [31, 4], [34, 6], [34, 9], [31, 11], [28, 10]], C.hair);
+      r(29, 5, 3, 1, C.hairLight);
+    }
+    p([[19, 7], [28, 7], [32, 10], [33, 21], [31, 26], [27, 30], [21, 30], [17, 27], [15, 22], [15, 12]], C.contour);
+    p([[19, 8], [28, 8], [31, 11], [32, 21], [30, 25], [27, 29], [21, 29], [18, 26], [16, 21], [16, 12]], sk.base);
+    p([[16, 13], [18, 12], [18, 23], [21, 27], [27, 28], [25, 29], [21, 29], [18, 26], [16, 21]], sk.shade);
+    p([[28, 13], [31, 13], [31, 21], [29, 25], [27, 25]], sk.light);
+    r(14, 17, 2, 5, sk.shade); r(32, 17, 2, 5, sk.shade);
+    if (hair !== 'bald') {
+      if (hair === 'short') {
+        p([[15, 16], [15, 11], [18, 7], [28, 7], [32, 10], [33, 16], [30, 15], [30, 12], [18, 12], [18, 16]], C.hair);
+        r(19, 8, 8, 1, C.hairLight); r(16, 13, 2, 5, C.hair);
+      } else if (['tied', 'bob', 'long'].includes(hair)) {
+        p([[15, 18], [15, 11], [18, 7], [23, 6], [29, 7], [32, 11], [33, 18], [31, 17], [29, 12], [25, 11], [20, 13], [18, 16], [18, 20]], C.hair);
+        s.line(19, 9, 24, 8, C.hairLight); s.line(24, 8, 29, 10, C.hairLight);
+      } else {
+        p([[15, 18], [15, 11], [18, 7], [25, 6], [28, 4], [30, 8], [33, 11], [33, 18], [31, 17], [30, 13], [25, 11], [20, 14], [18, 14], [18, 18]], C.hair);
+        s.line(18, 10, 25, 8, C.hairLight); r(24, 9, 4, 1, C.hairLight);
+      }
+    } else r(20, 9, 7, 1, sk.light);
+    r(19, 16, 3, 1, sk.deep); r(27, 16, 3, 1, sk.deep);
+    if (blink) { r(19, 19, 3, 1, C.contour); r(27, 19, 3, 1, C.contour); }
+    else { r(19, 18, 3, 1, sk.light); r(27, 18, 3, 1, sk.light); r(20, 18, 1, 2, C.ink); r(28, 18, 1, 2, C.ink); }
+    r(24, 19, 1, 4, sk.shade); r(23, 22, 3, 1, sk.shade);
+    r(22, 25, 5, 1, sk.lip); r(24, 27, 2, 1, sk.light);
+    if (working) {
+      // Work props are cradled by the same gloved hands, with no body travel.
+      if (role === 'assessment') {
+        p([[18, 51 - reach], [31, 53 - reach], [30, 68 - reach], [16, 66 - reach]], C.ink);
+        p([[19, 52 - reach], [30, 54 - reach], [29, 67 - reach], [17, 65 - reach]], C.paper);
+        r(22, 52 - reach, 5, 2, C.metalDark); r(20, 57 - reach, 7, 1, C.cotShade); r(19, 60 - reach, 7, 1, C.cotShade); r(19, 63 - reach, 6, 1, C.cotShade);
+        r(15, 58 - reach, 5, 6, u.gloveShade); r(16, 58 - reach, 3, 5, u.glove);
+        r(28, 57 - reach, 5, 5, u.gloveShade); r(29, 57 - reach, 3, 4, u.glove);
+        s.line(28, 55 - reach, 25, 59 - reach, u.black); r(28, 55 - reach, 1, 2, C.metal);
+      } else if (role === 'airway') {
+        // Side-on self-inflating bag and connector held ready at waist height.
+        p([[19, 56 - reach], [27, 55 - reach], [31, 58 - reach], [32, 63 - reach], [28, 66 - reach], [20, 66 - reach], [17, 63 - reach], [17, 59 - reach]], C.ink);
+        p([[20, 57 - reach], [27, 56 - reach], [30, 59 - reach], [31, 62 - reach], [28, 65 - reach], [20, 65 - reach], [18, 62 - reach], [18, 59 - reach]], C.teal);
+        r(21, 57 - reach, 4, 2, C.cot); r(20, 60 - reach, 2, 3, C.cot);
+        r(30, 58 - reach, 4, 3, C.metalDark); r(33, 55 - reach, 3, 5, C.tube); r(32, 54 - reach, 5, 2, C.paper);
+        r(15, 58 - reach, 5, 5, u.gloveShade); r(16, 58 - reach, 3, 4, u.glove);
+        r(27, 60 - reach, 6, 5, u.gloveShade); r(28, 60 - reach, 4, 4, u.glove);
+      } else {
+        r(15, 61 - reach, 21, 4, C.ink); r(16, 61 - reach, 19, 2, C.metal); r(17, 61 - reach, 17, 1, C.paper);
+        r(19, 56 - reach, 4, 5, C.paper); r(20, 55 - reach, 2, 2, C.teal); r(20, 58 - reach, 2, 2, member.accent);
+        s.line(26, 56 - reach, 32, 59 - reach, C.ink); s.line(26, 55 - reach, 33, 59 - reach, C.paper); r(25, 54 - reach, 3, 1, C.metalDark);
+        r(14, 58 - reach, 5, 6, u.gloveShade); r(15, 58 - reach, 3, 5, u.glove);
+        r(31, 59 - reach, 5, 5, u.gloveShade); r(32, 59 - reach, 3, 4, u.glove);
+      }
+    }
     return s.pixels;
   }
   function drawClinician(ctx, x, y, options = {}) {

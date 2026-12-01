@@ -1,3 +1,21 @@
+PULSE//CASE V20 — UNIFORMED MEDIC MODELS
+
+The three bedside clinicians have been rebuilt with a common navy EMS uniform:
+collared short-sleeve shirts, epaulettes, chest pockets, reflective trim,
+cargo trousers, duty belts, radios, gloves and black boots. Small role patches
+distinguish assessment, airway and treatment. Faces, hair and body silhouettes
+have been redrawn with cleaner proportions and clearer arms and legs.
+
+Idle and working models share the existing 48 x 100 cell and bottom-center
+anchor. The same artwork appears in the bedside scene, home-page team,
+dispatch response control and clinician task menus. Fixed crew positions,
+patient models, clinical behavior and touch targets remain unchanged.
+
+Verification: all 114 existing checks pass. The bedside scene and active
+assessment pose were visually reviewed, including matching task-menu artwork.
+
+Previous release notes follow.
+
 PULSE//CASE V19 — DEFAULT BEDSIDE CARE
 
 THE MAIN VIEW

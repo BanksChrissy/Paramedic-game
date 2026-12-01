@@ -1,4 +1,4 @@
-PULSE//CASE V19 — REUSABLE PATIENT ART
+PULSE//CASE V20 — REUSABLE PATIENT ART
 
 PURPOSE
 One patient profile supplies the large default bedside scene and the reusable
@@ -105,7 +105,7 @@ order female, male, unspecified. Each cell is 128 x 144 at animation frame zero.
 The JSON export contains matching rectangles, profiles, layer names and anchors.
 The studio pauses for hidden tabs and reduced motion, and supports manual pause.
 
-FIXED CLINICIANS (V19)
+FIXED CLINICIANS (V20)
 PulsePatientArt.drawClinician(ctx, x, y, {
   role: 'assessment', // assessment, airway, treatment
   working: true,
@@ -113,8 +113,12 @@ PulsePatientArt.drawClinician(ctx, x, y, {
   scale: 1
 });
 Clinician cell: 48 x 100; bottom-center anchor (24,100).
-The renderer shares the patient face geometry and muted palette. Role colors,
-hair, skin, equipment props and hand work change without moving the anchor.
+The rebuilt models share the patient palette and integer-pixel drawing system.
+All three wear navy EMS shirts and cargo trousers, reflective trim, duty belts,
+radios, gloves and boots. Role accents appear on small patches; hair and skin
+remain separate layers. Simplified clinician faces and clearer shoulders,
+elbows, hands and legs distinguish the crew from the patient rig. Idle and
+working poses keep the same anchor. Work props remain attached to the hands.
 PulsePixel.icon routes active clinician/team icons through this same renderer.
 
 BEDSIDE SCENE

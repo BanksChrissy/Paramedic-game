@@ -1,4 +1,4 @@
-PULSE//CASE V19 — ONE PIXEL ART SYSTEM
+PULSE//CASE V20 — ONE PIXEL ART SYSTEM
 
 The active artwork is defined in ../pixel-art.js and ../patient-art.js.
 Characters, patients, clinical
@@ -10,10 +10,13 @@ longer the source of scene or interface artwork.
 VISUAL RULES
 - One native pixel grid for people, props, outlines and scene furniture.
 - One dark olive-charcoal pixel around the silhouette; flat tonal shading.
-- Muted cream and olive/teal interiors, navy lead uniform, mint assessment uniform, blue
-  airway uniform and coral treatment uniform.
-- Active clinicians use the same 48 x 100 pixel rig, shared facial geometry
-  and stationary idle/working poses. The older 20 x 31 walking rig is retained
+- Muted cream and olive/teal interiors, with one navy EMS uniform across the crew.
+  Small mint, blue and coral patches distinguish assessment, airway and treatment.
+- Active clinicians use a rebuilt 48 x 100 pixel rig: clean facial features,
+  tied-back or short hair, structured shoulders, short-sleeved collared shirts,
+  epaulettes, chest pockets, reflective trim, cargo trousers, duty belts, radios,
+  nitrile gloves and black boots. Idle and working poses share fixed anchors.
+  The older 20 x 31 walking rig is retained
   only for legacy renderer compatibility and is not loaded by the main game.
 - Patients have a 58 x 48 room sprite and 128 x 144 bedside portrait. Seven age
   rigs support female, male and unspecified-sex profiles. Skin, hair, face,
@@ -36,7 +39,7 @@ VISUAL RULES
 
 API
 PulsePixel.palette: frozen shared color vocabulary.
-PulsePixel.uniforms: lead, assessment, airway and treatment role colors.
+PulsePixel.uniforms: legacy walking-rig role colors; active uniforms live in patient-art.js.
 PulsePixel.drawPerson(ctx, x, y, {role, scale, back, walking, working, frame}).
 PulsePixel.drawPatient(ctx, x, y, {ageBand, sex, skinTone, pose, frame, devices, scale}).
 PulsePatientModel.resolve(caseOrProfile): stable age/sex/appearance profile.
