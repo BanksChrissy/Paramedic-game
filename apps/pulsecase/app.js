@@ -401,7 +401,7 @@ function home(){if(window.StudyLibrary?.renderHome)return window.StudyLibrary.re
 </main></div>`}
 function statusText(){return g.stability>=78?'Stabilizing':g.stability>=54?'Unstable':g.stability>=29?'Declining':'Critical'}
 function statusColor(){return g.stability<30?'var(--red)':g.stability<54?'var(--amber)':'var(--mint)'}
-function topbar(){return `<header class="appbar" id="work-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>RELAY CONTROL / 04</small></div><div class="top-meta"><span class="top-mode">${g.mode==='rush'?'RUSH / 2.2×':'STUDY / 0.85×'}</span><button class="top-pause" onclick="togglePause()">${g.paused?'RESUME':'PAUSE'} <span>${g.paused?'▶':'Ⅱ'}</span></button></div></div></header>`}
+function topbar(){return `<header class="appbar" id="work-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>RELAY CONTROL / 04</small></div><div class="top-meta"><span class="top-mode">${g.mode==='rush'?'RUSH / 2.2×':'STUDY / 0.85×'}</span>${g.finished?'<span class="top-mode">SESSION CLOSED</span>':`<button class="top-pause" onclick="togglePause()">${g.paused?'RESUME':'PAUSE'} <span aria-hidden="true">${g.paused?'▶':'II'}</span></button>`}</div></div></header>`}
 // All displayed values and signals are fictional. EtCO2 is a scenario model,
 // not an independently measured parameter or a diagnostic-quality capnogram.
 function demoEtCO2(){if(!g)return 0;const c=getCase();const base=(g.labs.pco2||40)-(c.id==='c3'||c.id==='c6'?15:5);return Math.round(clamp(g.vitals.etco2??(base+(g.stability-c.stability)*.1-(g.vitals.rr-c.vitals.rr)*.12),0,100))}

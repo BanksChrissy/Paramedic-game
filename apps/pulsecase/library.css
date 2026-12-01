@@ -21,6 +21,8 @@
 .study-random{min-height:96px;align-self:stretch;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto;gap:7px 10px;text-align:left;padding:16px;background:#a4d4b8;color:#10281f;border:1px solid #b9dfc9;border-radius:3px}
 .study-random>span{align-self:center;font-size:15px;line-height:1.35;font-weight:750;letter-spacing:-.015em}
 .study-random>b{align-self:center;font-size:27px;font-weight:400}
+.study-random>b svg{width:24px;height:24px}
+.study-shell svg,.study-review svg{vertical-align:middle;flex-shrink:0}
 .study-random>small{grid-column:1 / -1;font:500 10px ui-monospace,monospace;color:#294d3e}
 .study-random:hover:not(:disabled){background:#b7e0c8}
 .study-random:disabled{opacity:.45}

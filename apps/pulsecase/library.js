@@ -5,6 +5,7 @@
   const STORAGE_KEY = 'pulsecase.study.progress.v1';
   const state = { selection: 'unknown', category: 'all', status: 'all', query: '', lastCaseId: null, sessionOnly: false };
   const recorded = new WeakSet();
+  const arrowIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18 18 6M6 6h12v12"/></svg>';
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const text = value => typeof value === 'string' ? value : '';
   const finite = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -88,7 +89,7 @@
       <h3>${html(displayTitle(c))}</h3>
       <p class="study-patient">${html(c.patient)}</p>
       <p class="study-dispatch">${html(report)}</p>
-      <div class="study-card-bottom"><span>${item ? item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts') : 'Not attempted'}</span><button type="button" data-case="${html(c.id)}" onclick="StudyLibrary.launch(this.dataset.case)" aria-label="Start case ${index + 1}: ${html(displayTitle(c))}">Open case <span aria-hidden="true">↗</span></button></div>
+      <div class="study-card-bottom"><span>${item ? item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts') : 'Not attempted'}</span><button type="button" data-case="${html(c.id)}" onclick="StudyLibrary.launch(this.dataset.case)" aria-label="Start case ${index + 1}: ${html(displayTitle(c))}">Open case <span aria-hidden="true">${arrowIcon}</span></button></div>
     </article>`;
   }
   function resultsHTML(list) {
@@ -109,7 +110,7 @@
         <section class="study-setup" aria-label="Session settings">
           <div class="study-selection"><div class="study-setting-label">CASE SELECTION</div><div class="study-segment" role="group" aria-label="Case selection mode"><button type="button" class="${!focused ? 'is-selected' : ''}" aria-pressed="${!focused}" onclick="StudyLibrary.setSelectionMode('unknown')">Unknown patient</button><button type="button" class="${focused ? 'is-selected' : ''}" aria-pressed="${focused}" onclick="StudyLibrary.setSelectionMode('focused')">Focused study</button></div><p>${focused ? 'Pathologies are visible before you start.' : 'The diagnosis stays hidden until the debrief.'}</p></div>
           <div class="study-pace"><div class="study-setting-label">SESSION MODE</div><div class="study-segment" role="group" aria-label="Session mode"><button type="button" class="${study ? 'is-selected' : ''}" aria-pressed="${study}" onclick="chooseMode('study')">Study <span>0.85×</span></button><button type="button" class="${!study ? 'is-selected' : ''}" aria-pressed="${!study}" onclick="chooseMode('rush')">Challenge <span>2.2×</span></button></div><p>${study ? 'Measured pace. Clinical consequences, no trap events.' : 'Faster pace. Mara’s trap consequences are active.'}</p></div>
-          <button type="button" class="study-random" id="study-random" onclick="StudyLibrary.startRandom()" ${!visible.length ? 'disabled' : ''}><span>${focused ? 'Start a random case' : 'Receive an unknown patient'}</span><b aria-hidden="true">↗</b><small id="study-random-count">From ${visible.length} matching ${visible.length === 1 ? 'case' : 'cases'}</small></button>
+          <button type="button" class="study-random" id="study-random" onclick="StudyLibrary.startRandom()" ${!visible.length ? 'disabled' : ''}><span>${focused ? 'Start a random case' : 'Receive an unknown patient'}</span><b aria-hidden="true">${arrowIcon}</b><small id="study-random-count">From ${visible.length} matching ${visible.length === 1 ? 'case' : 'cases'}</small></button>
         </section>
         <section class="study-bank" aria-labelledby="study-bank-heading"><div class="study-bank-heading"><h2 id="study-bank-heading">${focused ? 'Pathology bank' : 'Available encounters'}</h2><span id="study-visible-count" aria-live="polite">${visible.length} of ${cases.length} cases</span></div>
           <div class="study-filters"><label class="study-search"><span>SEARCH</span><input id="study-search" type="search" value="${html(state.query)}" placeholder="${focused ? 'Pathology or presenting complaint' : 'Presenting complaint'}" aria-label="${focused ? 'Search pathologies and complaints' : 'Search presenting complaints'}" autocomplete="off" oninput="StudyLibrary.setSearch(this.value)"></label>
@@ -230,7 +231,7 @@
       <p class="study-review-note">${review.handoffMet ? 'Handoff submitted with a working explanation.' : 'Handoff review: record your working explanation and close the encounter when ready.'}</p>
       ${objectives.length ? `<details class="study-review-details"><summary>Learning objectives</summary><ul>${objectives.map(objective => '<li>' + html(objective) + '</li>').join('')}</ul></details>` : ''}
       <details class="study-review-details"><summary>Reflect before the next case</summary><ol><li>Which finding most changed your working explanation?</li><li>What changed after treatment, and what still needed attention?</li><li>What would you assess or do earlier on a repeat attempt?</li></ol></details>
-      ${sources.length ? `<details class="study-review-details"><summary>Clinical references <span>${sources.length}</span></summary><ul class="study-sources">${sources.map(source => `<li><a href="${html(source.url)}" target="_blank" rel="noopener noreferrer">${html(source.label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul></details>` : ''}
+      ${sources.length ? `<details class="study-review-details"><summary>Clinical references <span>${sources.length}</span></summary><ul class="study-sources">${sources.map(source => `<li><a href="${html(source.url)}" target="_blank" rel="noopener noreferrer">${html(source.label)} <span aria-hidden="true">${arrowIcon}</span></a></li>`).join('')}</ul></details>` : ''}
       <p class="study-review-foot">Checks describe recorded actions and returned results. They do not establish clinical competency.${state.sessionOnly ? ' Progress is kept for this session only.' : ''}</p>
     </section>`;
   }
