@@ -90,7 +90,7 @@
       <h3>${html(displayTitle(c))}</h3>
       <p class="study-patient">${html(c.patient)}</p>
       <p class="study-dispatch">${html(report)}</p>
-      <div class="study-card-bottom"><span>${item ? item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts') : 'Not attempted'}</span><button type="button" data-case="${html(c.id)}" onclick="StudyLibrary.launch(this.dataset.case)" aria-label="Start case ${index + 1}: ${html(displayTitle(c))}">Open case <span aria-hidden="true">${arrowIcon}</span></button></div>
+      <div class="study-card-bottom"><span>${item ? item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts') : 'Not attempted'}</span><button type="button" data-case="${html(c.id)}" onclick="StudyLibrary.launch(this.dataset.case)" aria-label="Start case ${index + 1}: ${html(displayTitle(c))}">Enter bay <span class="study-enter-icon" aria-hidden="true">+</span></button></div>
     </article>`;
   }
   function resultsHTML(list) {
@@ -112,15 +112,19 @@
     const visible = visibleCases(cases), attempted = cases.filter(c => progressFor(c.id)).length, reviews = cases.filter(c => statusFor(c.id) === 'review').length;
     const focused = state.selection === 'focused', study = currentMode() === 'study';
     return `<div class="study-shell">
-      <header class="appbar study-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>CLINICAL STUDY WORKSTATION</small></div><span class="study-build">${cases.length} PLAYABLE CASES</span></div></header>
+      <header class="appbar study-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>PARAMEDIC FIELD SIM</small></div><span class="study-build"><span class="study-build-cross" aria-hidden="true">+</span> ${cases.length} PLAYABLE CASES</span></div></header>
       <main class="study-home">
-        <section class="study-intro" aria-labelledby="study-title"><div><span class="study-kicker">PRACTICE / REVIEW / REPEAT</span><h1 id="study-title">Scenario library</h1><p>Choose an unknown patient or focus on a pathology.</p></div><div class="study-progress"><b>${attempted}<span> / ${cases.length}</span></b><span>cases attempted${reviews ? ' · ' + reviews + ' to review' : ''}</span></div></section>
+        <section class="study-intro" aria-labelledby="study-title">
+          <div class="dispatch-intro-copy"><span class="study-kicker">BAY 04 · READY FOR DISPATCH</span><h1 id="study-title">Your next call.</h1><p>Step into the bay. Assess your patient, make your decisions, and see what changes.</p><div class="dispatch-how"><span>2.5D world</span><span>Touch + keyboard</span><span>${cases.length} encounters</span></div></div>
+          <div class="dispatch-art" aria-hidden="true"><div class="dispatch-art-window"><i></i><i></i></div><div class="dispatch-art-floor"></div><span class="dispatch-pixel-sprite dispatch-paramedic"></span><span class="dispatch-pixel-sprite dispatch-partner"></span><span class="dispatch-pixel-sprite dispatch-monitor"></span><span class="dispatch-art-label">ON SHIFT</span><div class="dispatch-art-cross">+</div></div>
+          <div class="study-progress"><span class="study-progress-label">YOUR PRACTICE RECORD</span><b>${attempted}<span> / ${cases.length}</span></b><span>cases attempted${reviews ? ' · ' + reviews + ' to review' : ''}</span></div>
+        </section>
         <section class="study-setup" aria-label="Session settings">
           <div class="study-selection"><div class="study-setting-label">CASE SELECTION</div><div class="study-segment" role="group" aria-label="Case selection mode"><button type="button" class="${!focused ? 'is-selected' : ''}" aria-pressed="${!focused}" onclick="StudyLibrary.setSelectionMode('unknown')">Unknown patient</button><button type="button" class="${focused ? 'is-selected' : ''}" aria-pressed="${focused}" onclick="StudyLibrary.setSelectionMode('focused')">Focused study</button></div><p>${focused ? 'Pathologies are visible before you start.' : 'The diagnosis stays hidden until the debrief.'}</p></div>
           <div class="study-pace"><div class="study-setting-label">SESSION MODE</div><div class="study-segment" role="group" aria-label="Session mode"><button type="button" class="${study ? 'is-selected' : ''}" aria-pressed="${study}" onclick="chooseMode('study')">Study <span>0.85×</span></button><button type="button" class="${!study ? 'is-selected' : ''}" aria-pressed="${!study}" onclick="chooseMode('rush')">Challenge <span>2.2×</span></button></div><p>${study ? 'Measured pace. Clinical consequences, no trap events.' : 'Faster pace. Mara’s trap consequences are active.'}</p></div>
-          <button type="button" class="study-random" id="study-random" onclick="StudyLibrary.startRandom()" ${!visible.length ? 'disabled' : ''}><span>${focused ? 'Start a random case' : 'Receive an unknown patient'}</span><b aria-hidden="true">${arrowIcon}</b><small id="study-random-count">From ${visible.length} matching ${visible.length === 1 ? 'case' : 'cases'}</small></button>
+          <button type="button" class="study-random" id="study-random" onclick="StudyLibrary.startRandom()" ${!visible.length ? 'disabled' : ''}><span>Start a shift</span><b class="study-shift-icon" aria-hidden="true">+</b><small id="study-random-count">From ${visible.length} matching ${visible.length === 1 ? 'case' : 'cases'}</small></button>
         </section>
-        <section class="study-bank" aria-labelledby="study-bank-heading"><div class="study-bank-heading"><h2 id="study-bank-heading">${focused ? 'Pathology bank' : 'Available encounters'}</h2><span id="study-visible-count" aria-live="polite">${visible.length} of ${cases.length} cases</span></div>
+        <section class="study-bank" aria-labelledby="study-bank-heading"><div class="study-bank-heading"><div><span class="study-kicker">CHOOSE YOUR CALL</span><h2 id="study-bank-heading">${focused ? 'Pathology bank' : 'Available encounters'}</h2></div><span id="study-visible-count" aria-live="polite">${visible.length} of ${cases.length} cases</span></div>
           <div class="study-filters"><label class="study-search"><span>SEARCH</span><input id="study-search" type="search" value="${html(state.query)}" placeholder="${focused ? 'Pathology or presenting complaint' : 'Presenting complaint'}" aria-label="${focused ? 'Search pathologies and complaints' : 'Search presenting complaints'}" autocomplete="off" oninput="StudyLibrary.setSearch(this.value)"></label>
             <label><span>CATEGORY</span><select aria-label="Filter by category" onchange="StudyLibrary.setCategory(this.value)"><option value="all">All categories</option>${categories.map(c => `<option value="${html(c.id)}" ${state.category === c.id ? 'selected' : ''}>${html(c.label)}</option>`).join('')}</select></label>
             <label><span>PROGRESS</span><select aria-label="Filter by progress" onchange="StudyLibrary.setStatus(this.value)">${[['all', 'All cases'], ['new', 'Not attempted'], ['review', 'Review needed'], ['completed', 'Practice targets met']].map(([id, label]) => `<option value="${id}" ${state.status === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
@@ -128,7 +132,7 @@
           <div id="study-pagination">${paginationHTML(visible)}</div>
           <div class="study-case-grid" id="study-case-grid">${resultsHTML(visible)}</div>
         </section>
-        <footer class="study-footer"><span>Fictional patients · authored treatment responses · synthetic teaching media</span><span>${state.sessionOnly ? 'Progress is kept for this session only.' : 'Progress is saved on this device.'}</span></footer>
+        <footer class="study-footer"><span>Fictional patients · authored clinical responses · practice and review</span><span>${state.sessionOnly ? 'Progress is kept for this session only.' : 'Progress is saved on this device.'}</span></footer>
       </main>
     </div>`;
   }

@@ -1,3 +1,42 @@
+PULSE//CASE V13 — PIXEL PARAMEDIC
+
+PLAYABLE 2.5D BAY
+The existing 226-encounter study bank now launches into an isometric treatment
+bay with a controllable paramedic, patient, Mara, bedside monitor, care cart and
+ambulance handoff area. Original pixel character/equipment art follows the
+provided reference palette and proportions. The tiled room is drawn in canvas.
+
+CONTROLS
+Tap the floor to walk; tap a station to walk there and open its clinical panel.
+Arrow keys / WASD move in screen directions; E or Space interacts nearby.
+The on-screen directional pad supports touch. Quick Care buttons provide direct
+exam, tests, care, results, relay and handoff access without mandatory walking.
+Pause stops both clinical time and movement. Escape closes a panel.
+
+STUDY BEHAVIOR
+The clinical engine continues while room movement is available and while tools
+are open. Monitor values remain hidden until explicitly enabled. Mara's pending
+clarifications stay visible above the scene. Handoff opens the chart; only the
+explicit close-case action ends the encounter. Existing progress is retained.
+The drawn patient and equipment are illustrative. This update adds spatial play
+and presentation, not a validated continuous physiology engine or new treatment
+recommendations. Pediatric cases use an age-scaled patient sprite; the clinical
+case record and findings remain the source of patient details.
+
+FILES
+world.js: canvas scene, collisions, pathfinding, keyboard/touch interaction.
+game.js: clinical-panel integration and game HUD.
+game.css / pixel-library.css: responsive game, dispatch and debrief presentation.
+assets/pixel-atlas.png: original generated sprite atlas, four columns by two rows.
+assets/ART_DIRECTION.txt: image prompt, provenance and atlas mapping.
+
+VERIFICATION
+Run node --test tests/*.test.cjs. The suite adds room routing, collision, input
+blocking, remount cleanup and clinical integration checks to the existing full
+case-bank tests. Browser review checks the deployed UI and representative flows.
+
+V12 clinical content and prior release notes follow.
+
 PULSE//CASE V12 — COMPLETE PLANNED PATHOLOGY BANK
 
 RELEASE SCOPE
@@ -46,7 +85,7 @@ or step-by-step invasive procedure instructions. It is decision practice.
 AUTHORING / VERIFICATION
 Load order: cases.js, case-authoring.js, cases-medical.js,
 cases-injury-toxicology.js, cases-special-populations.js,
-cases-resuscitation.js, library.js, app.js.
+cases-resuscitation.js, library.js, world.js, game.js, app.js.
 
 Run from this directory:
   node tools/export-case-bank.cjs
@@ -128,7 +167,7 @@ SOURCE INFORMATION USED FOR HIGH-LEVEL MEDICATION LOGIC
 - 2025 American Red Cross adult sepsis and septic shock code card.
 
 TECHNICAL
-Host these files together on an HTTPS static site. sw.js caches the version 11 assets.
+Host these files together on an HTTPS static site. sw.js caches the version 13 assets.
 
 V9.1 iOS home-screen fix: non-translucent iOS status bar + standalone safe-area clearance.
 

@@ -1,13 +1,13 @@
 {
-  "name": "Pulse//Case — Clinical Study Bank",
+  "name": "Pulse//Case — Pixel Paramedic",
   "short_name": "Pulse//Case",
-  "description": "Clinical scenario practice with unknown patients, focused pathology study and debriefing",
+  "description": "A 2.5D paramedic study game with 226 clinical encounters and case debriefs",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c1013",
-  "theme_color": "#0c1013",
+  "background_color": "#f5f4e9",
+  "theme_color": "#f5f4e9",
   "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
 
