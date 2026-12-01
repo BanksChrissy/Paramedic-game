@@ -12,7 +12,8 @@
     skinLight: '#eeb697', skinMid: '#c88d6e', skinDark: '#986752',
     skinShade: '#c98a70', hair: '#855747', hairDark: '#4d4442',
     navyShade: '#294454', blueShade: '#4c7896', coralShade: '#a76063',
-    green: '#79a995', greenShade: '#4e806d', metal: '#b2c9c7', metalShade: '#7e9b9f'
+    green: '#79a995', greenShade: '#4e806d', metal: '#b2c9c7', metalShade: '#7e9b9f',
+    vehicleWhite: '#e5e8e6', vehicleGray: '#bcc4c4', vehicleRed: '#b94e52'
   });
 
   const uniforms = Object.freeze({
@@ -143,7 +144,64 @@
   function prop(name, options = {}) {
     const s = shape(), r = s.rect, p = s.poly, c = palette;
     let width = 24, height = 32;
-    if (name === 'mounted-monitor') {
+    if (name === 'ambulance-side') {
+      width = 120; height = 64;
+      // Side profile, facing right. The vehicle uses the same integer-pixel
+      // vocabulary as the rooms; the travel scene owns position and suspension.
+      p([[8, 10], [100, 10], [100, 15], [104, 15], [104, 20], [108, 20], [108, 25], [112, 25], [112, 29], [116, 29], [116, 34], [118, 34], [118, 52], [3, 52], [3, 18], [5, 18], [5, 13], [8, 13]], c.metalShade);
+      p([[8, 13], [98, 13], [98, 16], [102, 16], [102, 21], [106, 21], [106, 26], [110, 26], [110, 30], [115, 30], [115, 35], [117, 35], [117, 50], [5, 50], [5, 19], [7, 19], [7, 14]], c.vehicleWhite);
+      r(11, 8, 87, 2, c.vehicleWhite); r(8, 10, 93, 2, c.vehicleGray);
+      r(7, 13, 71, 2, c.paper); r(5, 19, 2, 15, c.paper);
+      r(7, 46, 108, 4, c.vehicleGray); r(7, 46, 105, 1, c.vehicleWhite);
+      r(7, 50, 107, 3, c.metalShade); r(10, 50, 100, 1, c.vehicleGray);
+
+      // The square patient compartment and sloped cab have a continuous stripe.
+      r(77, 13, 2, 22, c.vehicleGray); r(78, 43, 1, 7, c.metalShade);
+      p([[82, 15], [96, 15], [111, 31], [111, 34], [82, 34]], c.metalShade);
+      p([[84, 16], [96, 16], [109, 31], [109, 32], [84, 32]], c.vehicleGray);
+      r(87, 18, 3, 3, c.paper); r(89, 21, 3, 3, c.paper); r(91, 24, 3, 4, c.paper); r(94, 28, 5, 2, c.paper);
+      r(81, 15, 1, 19, c.paper); r(111, 29, 4, 2, c.vehicleGray);
+      r(4, 35, 112, 8, c.vehicleRed); r(6, 35, 108, 1, c.coral);
+      r(5, 42, 111, 1, c.coralShade); r(78, 35, 1, 8, c.coralShade);
+      r(81, 36, 5, 2, c.ink); r(87, 37, 10, 1, c.coralShade);
+      r(99, 38, 2, 3, c.coralShade);
+
+      // Equipment lockers, rear door latch, lights and bumpers.
+      r(66, 24, 7, 8, c.vehicleGray); r(68, 26, 3, 6, c.vehicleWhite);
+      r(70, 25, 1, 3, c.metalShade); r(44, 44, 23, 7, c.vehicleGray);
+      r(46, 45, 8, 5, c.vehicleWhite); r(56, 45, 9, 5, c.vehicleWhite);
+      r(12, 15, 2, 3, c.gold); r(73, 15, 2, 3, c.gold);
+      r(111, 35, 4, 3, c.gold); r(3, 39, 3, 7, c.vehicleRed);
+      r(2, 42, 3, 3, c.gold); r(116, 42, 3, 5, c.gold);
+      r(3, 49, 9, 3, c.vehicleGray); r(1, 51, 11, 2, c.metalShade);
+      r(107, 49, 11, 3, c.vehicleGray); r(108, 52, 11, 1, c.metalShade);
+
+      // The beacon has two explicit states; no invisible clock or random phase.
+      r(79, 6, 8, 3, c.metalShade); r(80, 3, 6, 3, options.live ? c.blue : c.metal);
+      r(81, 3, 2, 2, options.live ? c.paper : c.blue);
+      r(84, 4, 2, 2, options.live ? c.blueShade : c.metalShade);
+
+      // Wheel discs are scanline masks, not antialiased canvas arcs. Four
+      // phase-specific spoke sets keep the outline and ground contact stable.
+      const phase = ((Math.floor(Number(options.frame) || 0) % 4) + 4) % 4;
+      const disc = (cx, cy, radius, color) => {
+        for (let dy = -radius; dy < radius; dy++) {
+          const half = Math.floor(Math.sqrt(radius * radius - (dy + .5) * (dy + .5)));
+          r(cx - half, cy + dy, half * 2, 1, color);
+        }
+      };
+      for (const cx of [29, 94]) {
+        disc(cx, 52, 12, c.vehicleGray);
+        disc(cx, 53, 11, c.ink);
+        disc(cx, 53, 6, c.metalShade);
+        disc(cx, 53, 5, c.vehicleWhite);
+        if (phase === 0) { r(cx - 1, 48, 2, 3, c.paper); r(cx + 2, 52, 3, 2, c.paper); r(cx - 1, 55, 2, 3, c.vehicleGray); r(cx - 5, 52, 3, 2, c.vehicleGray); }
+        else if (phase === 1) { r(cx + 1, 49, 2, 2, c.paper); r(cx + 2, 54, 2, 2, c.paper); r(cx - 3, 55, 2, 2, c.vehicleGray); r(cx - 4, 50, 2, 2, c.vehicleGray); }
+        else if (phase === 2) { r(cx - 1, 48, 2, 3, c.vehicleGray); r(cx + 2, 52, 3, 2, c.vehicleGray); r(cx - 1, 55, 2, 3, c.paper); r(cx - 5, 52, 3, 2, c.paper); }
+        else { r(cx + 1, 49, 2, 2, c.vehicleGray); r(cx + 2, 54, 2, 2, c.vehicleGray); r(cx - 3, 55, 2, 2, c.paper); r(cx - 4, 50, 2, 2, c.paper); }
+        r(cx - 1, 52, 2, 2, c.paper);
+      }
+    } else if (name === 'mounted-monitor') {
       width = 24; height = 24;
       r(10, 17, 4, 7, c.ink); r(11, 18, 2, 6, c.metalShade);
       r(1, 1, 22, 19, c.ink); r(2, 2, 20, 17, c.paper);
@@ -269,5 +327,5 @@
   }
 
   window.PulsePixel = Object.freeze({ palette, uniforms, drawPerson, drawPatient, drawProp, icon,
-    bounds: Object.freeze({ person: { width: 20, height: 31 }, patient: { width: 58, height: 48 } }) });
+    bounds: Object.freeze({ person: { width: 20, height: 31 }, patient: { width: 58, height: 48 }, 'ambulance-side': { width: 120, height: 64 } }) });
 })();

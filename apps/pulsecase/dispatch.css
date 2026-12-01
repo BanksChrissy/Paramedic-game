@@ -1,4 +1,4 @@
-/* The call arrives at the station before patient care begins. */
+/* A reusable road scene sits beside the incoming dispatch notes. */
 body.case-dispatch{background:#f5f2e9;color:#32434b;color-scheme:light;overflow:auto;--ink:#32434b;--mint:#3f826a;--muted:#687b70}
 .dispatch-screen{min-height:100dvh;background:#f6f3ea;color:#32434b;font-size:16px;line-height:1.55}
 .dispatch-screen button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -19,16 +19,16 @@ body.case-dispatch{background:#f5f2e9;color:#32434b;color-scheme:light;overflow:
 .dispatch-eyebrow{display:block;color:#798874;font:700 11px/1.5 ui-monospace,SFMono-Regular,monospace;letter-spacing:.11em}
 .dispatch-intro h1{font-size:clamp(35px,4.2vw,57px);line-height:1.08;letter-spacing:-.055em;color:#33434b;margin:14px 0 13px;outline:none}
 .dispatch-intro>p{font-size:16px;line-height:1.6;color:#778672;margin:0}
-.dispatch-scene-stage{position:relative;min-width:0;height:clamp(310px,44vh,470px);margin:14px -6px 9px;overflow:hidden;background:#eaf0e2;border:1px solid #cbd7c0;border-radius:4px;isolation:isolate}
+
 #dispatch-canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
-.dispatch-scene-label{position:absolute;left:14px;top:12px;color:#8b9b7b;font:600 10px/1.4 ui-monospace,monospace;letter-spacing:.1em;pointer-events:none}
-.dispatch-radio{display:flex;gap:13px;align-items:center;border:2px solid #a7b69a;border-radius:4px;box-shadow:3px 3px 0 #dce2d0;background:#f8f7e9;padding:14px 15px;margin:0 0 4px}
-.dispatch-radio>div{flex:1;min-width:0}
-.dispatch-radio>div>span{font:700 10px/1.5 ui-monospace,monospace;color:#769167;letter-spacing:.06em}
-.dispatch-radio p{font-size:14px;line-height:1.6;color:#63785b;margin:4px 0 0}
-.dispatch-radio-icon{display:flex;gap:3px;align-items:center;justify-content:center;width:35px;min-width:35px;height:36px;padding:7px;border:2px solid #779169;background:#e5edda;border-radius:2px}
-.dispatch-radio-icon i{display:block;width:3px;height:8px;background:#78965f}.dispatch-radio-icon i:nth-child(2){height:18px}.dispatch-radio-icon i:nth-child(3){height:12px}.dispatch-radio-icon i:nth-child(4){height:5px}
-.dispatch-radio-state{font:700 9px/1.4 ui-monospace,monospace;color:#8d9c7e;border:1px solid #c3cdb4;padding:5px 7px;align-self:flex-start}
+
+
+
+
+
+
+
+
 .dispatch-sheet{background:#fffcf3;border:2px solid #485755;border-radius:4px;box-shadow:6px 6px 0 #dadcca;overflow:hidden;min-width:0;margin:7px 0}
 .dispatch-sheet-top{background:#e0a493;border-bottom:2px solid #6a6856;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;font:750 12px/1.4 ui-monospace,monospace;color:#5d5146;letter-spacing:.08em}
 .dispatch-assigned{display:flex;align-items:center;gap:7px;padding:4px 8px;background:#f6d8bf;border:1px solid #a9826b;font-size:9px;letter-spacing:.04em}.dispatch-assigned i{width:5px;height:5px;background:#7e8460;box-shadow:1px 1px 0 #64724d}
@@ -57,8 +57,21 @@ body.case-dispatch{background:#f5f2e9;color:#32434b;color-scheme:light;overflow:
 .dispatch-respond:hover{background:#edb49d;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #657157}.dispatch-respond:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #657157}
 .dispatch-response-icon{display:block;width:32px;height:32px;flex-shrink:0}.dispatch-response-icon>svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
 .dispatch-response-meta{display:flex;justify-content:space-between;gap:12px;color:#8e9c7e;font:550 9px/1.5 ui-monospace,monospace;margin-top:13px}
-@media(min-width:1500px){.dispatch-layout{gap:55px;padding-top:45px;padding-bottom:45px}.dispatch-scene-stage{height:490px}}
-@media(max-width:1100px){.dispatch-layout{padding:25px 22px 30px;gap:23px;grid-template-columns:minmax(0,1fr) minmax(385px,1fr)}.dispatch-header{padding:12px 23px}.dispatch-steps{gap:16px;font-size:11px}.dispatch-intro h1{font-size:42px}.dispatch-sheet-body{padding:20px}.dispatch-response{padding:17px 20px}.dispatch-radio-state{display:none}.dispatch-scene-stage{height:370px;min-height:300px}.dispatch-radio{padding:12px}.dispatch-radio p{font-size:13px}.dispatch-sheet h2{font-size:30px}}
-@media(max-width:900px){.dispatch-layout{grid-template-columns:1fr;max-width:720px;padding:23px 24px 35px;gap:19px;min-height:0}.dispatch-header{min-height:70px}.dispatch-steps{display:none}.dispatch-intro h1{font-size:39px;margin:10px 0}.dispatch-intro p{font-size:15px}.dispatch-scene-stage{height:300px;min-height:0;margin:17px 0 11px}.dispatch-radio{padding:12px 15px}.dispatch-radio p{font-size:13px}.dispatch-radio-state{display:block}.dispatch-sheet{margin:0}.dispatch-sheet-body{padding:23px}.dispatch-sheet h2{font-size:32px}.dispatch-response{padding:19px 23px}.dispatch-sheet-top{padding:13px 23px}}
-@media(max-width:520px){.dispatch-header{padding:12px 14px;gap:12px;min-height:68px}.dispatch-wordmark{font-size:17px;gap:9px}.dispatch-cross{width:28px;height:28px;font-size:28px;box-shadow:2px 2px 0 #344453}.dispatch-wordmark small{font-size:8px}.dispatch-back{font-size:12px;padding:9px 11px;min-height:44px}.dispatch-layout{padding:21px 16px 28px;gap:18px}.dispatch-eyebrow{font-size:10px}.dispatch-intro h1{font-size:36px;letter-spacing:-.05em}.dispatch-intro p{font-size:14px}.dispatch-scene-stage{height:225px;margin:16px 0 10px}.dispatch-scene-label{font-size:8px;left:10px;top:9px}.dispatch-radio{gap:10px;padding:11px}.dispatch-radio>div>span{font-size:9px}.dispatch-radio p{font-size:12px;line-height:1.6}.dispatch-radio-state{display:none}.dispatch-radio-icon{width:30px;min-width:30px;height:32px;padding:5px}.dispatch-sheet-top{padding:12px 17px;font-size:11px}.dispatch-sheet-body{padding:20px 18px 17px}.dispatch-sheet h2{font-size:28px;margin-bottom:18px}.dispatch-patient-details{grid-template-columns:minmax(0,1fr) 83px;padding:12px;gap:10px}.dispatch-patient-details>div+div{padding-left:12px}.dispatch-patient-details b{font-size:14px}.dispatch-patient-details span,.dispatch-field-label{font-size:8px}.dispatch-notes{padding:13px 14px 15px}.dispatch-notes p{font-size:15px}.dispatch-problem p{font-size:15px}.dispatch-verification{font-size:11px}.dispatch-response{padding:17px 18px}.dispatch-time-note{gap:10px}.dispatch-time-note b{font-size:13px}.dispatch-time-note div>span{font-size:11px}.dispatch-respond{font-size:18px;min-height:59px;padding:10px 15px}.dispatch-response-meta{font-size:8px}}
+@media(min-width:1500px){.dispatch-layout{gap:55px;padding-top:45px;padding-bottom:45px}}
+@media(max-width:1100px){.dispatch-layout{padding:25px 22px 30px;gap:23px;grid-template-columns:minmax(0,1fr) minmax(385px,1fr)}.dispatch-header{padding:12px 23px}.dispatch-steps{gap:16px;font-size:11px}.dispatch-intro h1{font-size:42px}.dispatch-sheet-body{padding:20px}.dispatch-response{padding:17px 20px}.dispatch-sheet h2{font-size:30px}}
+@media(max-width:900px){.dispatch-layout{grid-template-columns:1fr;max-width:720px;padding:23px 24px 35px;gap:19px;min-height:0}.dispatch-header{min-height:70px}.dispatch-steps{display:none}.dispatch-intro h1{font-size:39px;margin:10px 0}.dispatch-intro p{font-size:15px}.dispatch-sheet{margin:0}.dispatch-sheet-body{padding:23px}.dispatch-sheet h2{font-size:32px}.dispatch-response{padding:19px 23px}.dispatch-sheet-top{padding:13px 23px}}
+@media(max-width:520px){.dispatch-header{padding:12px 14px;gap:12px;min-height:68px}.dispatch-wordmark{font-size:17px;gap:9px}.dispatch-cross{width:28px;height:28px;font-size:28px;box-shadow:2px 2px 0 #344453}.dispatch-wordmark small{font-size:8px}.dispatch-back{font-size:12px;padding:9px 11px;min-height:44px}.dispatch-layout{padding:21px 16px 28px;gap:18px}.dispatch-eyebrow{font-size:10px}.dispatch-intro h1{font-size:36px;letter-spacing:-.05em}.dispatch-intro p{font-size:14px}.dispatch-sheet-top{padding:12px 17px;font-size:11px}.dispatch-sheet-body{padding:20px 18px 17px}.dispatch-sheet h2{font-size:28px;margin-bottom:18px}.dispatch-patient-details{grid-template-columns:minmax(0,1fr) 83px;padding:12px;gap:10px}.dispatch-patient-details>div+div{padding-left:12px}.dispatch-patient-details b{font-size:14px}.dispatch-patient-details span,.dispatch-field-label{font-size:8px}.dispatch-notes{padding:13px 14px 15px}.dispatch-notes p{font-size:15px}.dispatch-problem p{font-size:15px}.dispatch-verification{font-size:11px}.dispatch-response{padding:17px 18px}.dispatch-time-note{gap:10px}.dispatch-time-note b{font-size:13px}.dispatch-time-note div>span{font-size:11px}.dispatch-respond{font-size:18px;min-height:59px;padding:10px 15px}.dispatch-response-meta{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.dispatch-screen *{animation:none!important;transition:none!important}}
+
+/* Standard travel scene layout. Its art and motion are owned by travel-scene.js. */
+.dispatch-scene-stage{margin:24px 0 0}
+
+.dispatch-intro>p{color:#687e71}
+.dispatch-overview{justify-content:center;padding-bottom:10px}
+
+
+@media(max-width:900px){.dispatch-overview{padding-bottom:0}.dispatch-layout{gap:24px}}
+@media(max-width:520px){.dispatch-layout{gap:22px}}
+
+@media(max-width:1100px){.dispatch-scene-stage{margin-top:21px}}
+@media(max-width:900px){.dispatch-scene-stage{margin:17px 0 0}}

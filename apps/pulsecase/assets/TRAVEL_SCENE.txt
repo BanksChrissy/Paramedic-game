@@ -1,0 +1,61 @@
+PULSE//CASE — REUSABLE PIXEL TRAVEL SCENE
+
+Purpose
+A small canvas scene for dispatch, travel, loading or other pre-scenario screens.
+It contains scenery and vehicle animation only. Call notes and scenario controls
+belong to the surrounding application; the renderer has no patient dependencies.
+
+Dependencies and order
+1. Load travel-scene.css for the optional responsive frame and toolbar.
+2. Load pixel-art.js for the shared palette and default ambulance drawing.
+3. Load travel-scene.js for PulseTravelScene.
+4. Load dispatch-scene.js only when using the existing dispatch adapter.
+
+Minimal markup
+<div class="travel-scene">
+  <canvas id="journey" class="travel-scene-canvas" role="img"
+    aria-label="Pixel vehicle traveling along a road"></canvas>
+</div>
+
+Start and stop
+const journey = PulseTravelScene.create(document.getElementById('journey'), {
+  theme: 'suburban',
+  vehicle: 'ambulance-side',
+  direction: 'right',
+  speed: 32
+});
+journey.setPaused(true);
+journey.setPaused(false);
+journey.updateOptions({ theme: 'open-road', speed: 24 });
+journey.destroy();
+
+Configuration
+- theme: 'suburban' or 'open-road'.
+- speed: travel speed in native pixels per second. Zero presents a static scene.
+- direction: 'right' or 'left'. The visual direction applies to travel motion.
+- vehicle: a name accepted by PulsePixel.drawProp; the default is ambulance-side.
+- drawVehicle(ctx, x, y, options): replace the default vehicle drawing. Positions
+  use native pixels and a bottom-center anchor, and options include frame/scale.
+- palette: overrides for the shared scene colors.
+- paused: initial manual pause.
+- reducedMotion: explicit setting when the host supplies one; otherwise the scene
+  follows the browser's reduced-motion preference.
+- onStateChange: receives scene state when motion/lifecycle settings change.
+
+Reuse and lifecycle
+Create one instance per canvas, retain its handle, and destroy it when that view
+is removed. Independent instances can use different vehicles, colors and themes.
+The standard frame has a 16:9 aspect ratio and uses a 320 x 180 native pixel grid.
+The scene resizes with its canvas, draws without smoothing, and stops scheduling
+animation while hidden, manually paused, reduced-motion or speed zero.
+
+Inspection
+journey.inspect() reports the current lifecycle and animation state. It is useful
+for host controls and tests; it does not expose or advance any clinical state.
+
+Pulse//Case dispatch adapter
+DispatchScene and PulseDispatchScene refer to the same single-view adapter with
+mount(canvas, options), unmount(), setPaused(boolean), and inspect(). The dispatch
+view supplies its own animation-pause button through PulseDispatch.toggleScenery.
+The view retains manual scenery pause as a session preference across calls.
+The clinical encounter begins only through the existing Respond to call action.

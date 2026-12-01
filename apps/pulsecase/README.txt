@@ -1,3 +1,30 @@
+PULSE//CASE V17 — DISPATCH DRIVING LOOP
+
+DISPATCH SCENE
+The incoming call screen pairs its dispatch notes with a side-view ambulance
+traveling along a pixel-art road. The white and gray box ambulance, red stripe,
+blue beacon and chunky wheels follow the provided reference. Scenery and road
+markings loop behind the vehicle, with independent parallax layers and subtle
+suspension and wheel movement. The same scene is used for every call.
+
+The player can pause the scenery while reading. Reduced-motion preferences show
+a static scene, and hidden tabs stop the animation. None of this animation runs
+the clinical clock or automatically starts patient care. Respond to call still
+opens the ambulance patient compartment with the assigned encounter.
+
+REUSABLE COMPONENT
+travel-scene.js and travel-scene.css provide a generic travel canvas and frame.
+dispatch-scene.js is a small adapter for the dispatch view. The vehicle renderer,
+road scene theme, direction, colors and speed can be configured without changing
+clinical logic or dispatch-note content. See assets/TRAVEL_SCENE.txt for reuse.
+
+VERIFICATION
+All 98 tests pass, including scene lifecycle, motion controls, reduced motion,
+loop seams, reusable instances and dispatch isolation. Browser review covers
+desktop, iPad and phone layouts and the transition into patient care.
+
+Previous release notes follow.
+
 PULSE//CASE V16 — INDIVIDUAL CLINICIANS IN THE AMBULANCE
 
 SELECT A CLINICIAN

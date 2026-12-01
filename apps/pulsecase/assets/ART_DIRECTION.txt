@@ -1,4 +1,4 @@
-PULSE//CASE V16 — ONE PIXEL ART SYSTEM
+PULSE//CASE V17 — ONE PIXEL ART SYSTEM
 
 The active artwork is defined in ../pixel-art.js. Characters, patients, clinical
 equipment and interface icons use the same integer-pixel primitives. There are
@@ -21,7 +21,11 @@ VISUAL RULES
   shape-rendering="crispEdges" and the same source drawing commands.
 - Patient care uses one cutaway ambulance compartment: ribbed floor, cot rails,
   rear double doors, mounted monitor, side cabinetry and attendant bench.
-- Dispatch uses a separate team briefing room. There is no exterior ambulance.
+- Dispatch uses a side-view driving loop with an original 120 x 64 pixel
+  ambulance. The vehicle has a white/gray box body, muted red stripe, blue roof
+  beacon, sloped windshield and dark tires with four pixel wheel phases.
+- The road, grass, buildings, clouds and vehicle share integer-pixel drawing
+  and a matching restrained palette. Far and near layers scroll independently.
 - Airway, assessment and treatment clinicians have distinct positions and click
   targets. Busy poses animate without changing their native proportions.
 
@@ -37,7 +41,8 @@ All x/y positions use the bottom-center anchor. Scale is an integer of at least
 one. Person dimensions are 20 x 31 pixels; the patient-bed unit is 58 x 48.
 Props include monitor, cart/equipment/care, plant, radio, chart/handoff/results,
 tests, cabinet and desk/dispatch. Ambulance fixtures include mounted-monitor and
-tablet. Icons also include each team role and team.
+tablet. The ambulance-side prop accepts frame (0–3) and live (beacon on).
+Icons also include each team role and team.
 
 Monitor artwork is an equipment symbol. It does not encode numbers, an ECG
 rhythm or a clinical interpretation. Its optional live mark indicates connection
