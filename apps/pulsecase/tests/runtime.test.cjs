@@ -27,7 +27,8 @@ function runtime() {
   require('./load-cases.cjs').loadCases(context);
   vm.runInContext(fs.readFileSync(path.join(appDir, 'app.js'), 'utf8') + `
     globalThis.api={
-      startCase, queueCommand, applyAction, advance, repeatTest, openTest,
+      // Clinical-engine tests start after the separately tested dispatch briefing.
+      startCase: beginScenario, queueCommand, applyAction, advance, repeatTest, openTest,
       goalDone, treatmentMatches, criticalProgress, studyObjectiveSummary,
       changeTrapPressure, labTable, mainCase, room, exam, orders, care, debrief, finish,
       state:()=>g, cases:CASES, treatments:TREAT, tests:TESTS, assessments:ASSESS,

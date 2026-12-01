@@ -1,3 +1,34 @@
+PULSE//CASE V14 — DISPATCH BRIEFING
+
+CALL FLOW
+Choose a call, receive a random assignment, or replay an encounter to enter a
+dedicated dispatch scene at the ambulance station. Review the reported patient,
+presenting problem and incoming notes, then choose Respond to call to enter the
+treatment bay. Back to calls returns to the library without recording an attempt.
+
+The briefing is untimed. No patient state, clinical clock, queued care or progress
+attempt begins until Respond to call. The assigned case and selected study pace
+are retained while reading; responding does not choose another random patient.
+Unknown-patient mode keeps the diagnosis hidden. Focused study keeps its already
+revealed topic visible. Incoming reports are unverified and must be confirmed on
+arrival. Targeted dispatch text avoids importing bedside measurements or exam
+findings from the existing case descriptions.
+
+FILES
+dispatch.js: briefing presentation and lifecycle integration.
+dispatch-scene.js: responsive isometric ambulance-station scene.
+dispatch-notes.js: incoming-report text overrides for 27 existing cases.
+dispatch.css: responsive briefing layout and controls.
+app.js: assignment, response and cancellation state transitions.
+
+VERIFICATION
+Run node --test tests/*.test.cjs. The 65-test suite includes pre-call isolation,
+all 226 rendered briefings, random assignment identity, cancellation, replay,
+captured study settings, content escaping and dispatch-scene lifecycle checks.
+The service worker caches the V14 assets and retains the original pixel atlas.
+
+Previous release notes follow.
+
 PULSE//CASE V13 — PIXEL PARAMEDIC
 
 PLAYABLE 2.5D BAY

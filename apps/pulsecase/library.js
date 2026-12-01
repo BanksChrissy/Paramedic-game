@@ -90,7 +90,7 @@
       <h3>${html(displayTitle(c))}</h3>
       <p class="study-patient">${html(c.patient)}</p>
       <p class="study-dispatch">${html(report)}</p>
-      <div class="study-card-bottom"><span>${item ? item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts') : 'Not attempted'}</span><button type="button" data-case="${html(c.id)}" onclick="StudyLibrary.launch(this.dataset.case)" aria-label="Start case ${index + 1}: ${html(displayTitle(c))}">Enter bay <span class="study-enter-icon" aria-hidden="true">+</span></button></div>
+      <div class="study-card-bottom"><span>${item ? item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts') : 'Not attempted'}</span><button type="button" data-case="${html(c.id)}" onclick="StudyLibrary.launch(this.dataset.case)" aria-label="Start case ${index + 1}: ${html(displayTitle(c))}">View call <span class="study-enter-icon" aria-hidden="true">+</span></button></div>
     </article>`;
   }
   function resultsHTML(list) {
@@ -115,7 +115,7 @@
       <header class="appbar study-appbar"><div class="inner"><div class="brand">PULSE<span class="slash">//</span>CASE<small>PARAMEDIC FIELD SIM</small></div><span class="study-build"><span class="study-build-cross" aria-hidden="true">+</span> ${cases.length} PLAYABLE CASES</span></div></header>
       <main class="study-home">
         <section class="study-intro" aria-labelledby="study-title">
-          <div class="dispatch-intro-copy"><span class="study-kicker">BAY 04 · READY FOR DISPATCH</span><h1 id="study-title">Your next call.</h1><p>Step into the bay. Assess your patient, make your decisions, and see what changes.</p><div class="dispatch-how"><span>2.5D world</span><span>Touch + keyboard</span><span>${cases.length} encounters</span></div></div>
+          <div class="dispatch-intro-copy"><span class="study-kicker">BAY 04 · READY FOR DISPATCH</span><h1 id="study-title">Your next call.</h1><p>Read your dispatch. Assess your patient, make your decisions, and see what changes.</p><div class="dispatch-how"><span>2.5D world</span><span>Touch + keyboard</span><span>${cases.length} encounters</span></div></div>
           <div class="dispatch-art" aria-hidden="true"><div class="dispatch-art-window"><i></i><i></i></div><div class="dispatch-art-floor"></div><span class="dispatch-pixel-sprite dispatch-paramedic"></span><span class="dispatch-pixel-sprite dispatch-partner"></span><span class="dispatch-pixel-sprite dispatch-monitor"></span><span class="dispatch-art-label">ON SHIFT</span><div class="dispatch-art-cross">+</div></div>
           <div class="study-progress"><span class="study-progress-label">YOUR PRACTICE RECORD</span><b>${attempted}<span> / ${cases.length}</span></b><span>cases attempted${reviews ? ' · ' + reviews + ' to review' : ''}</span></div>
         </section>

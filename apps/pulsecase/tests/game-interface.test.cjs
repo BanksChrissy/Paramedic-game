@@ -38,7 +38,8 @@ function runtime() {
   vm.runInContext(fs.readFileSync(path.join(appDir, 'game.js'), 'utf8'), context, { filename: 'game.js' });
   vm.runInContext(fs.readFileSync(path.join(appDir, 'app.js'), 'utf8') + `
     globalThis.api = {
-      startCase, mainCase, queueCommand, advance, drawMonitor, powerMonitor, vitalDisplay,
+      // World integration begins after dispatch; dispatch.test.cjs covers that gate.
+      startCase: beginScenario, mainCase, queueCommand, advance, drawMonitor, powerMonitor, vitalDisplay,
       resolveChoice, finish, state: () => g, cases: CASES,
     };
   `, context, { filename: 'app.js' });
