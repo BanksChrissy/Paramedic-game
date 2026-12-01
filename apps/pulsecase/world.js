@@ -352,7 +352,6 @@
     }
     ctx.restore();
     // Corner location plaque stays readable at every aspect ratio.
-    ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillStyle = '#55786d'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('AMBULANCE BAY / 04', 16, 15);
   }
   function sizeCanvas() {
     if (!live) return;

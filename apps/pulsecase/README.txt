@@ -20,7 +20,7 @@ clarifications stay visible above the scene. Handoff opens the chart; only the
 explicit close-case action ends the encounter. Existing progress is retained.
 The drawn patient and equipment are illustrative. This update adds spatial play
 and presentation, not a validated continuous physiology engine or new treatment
-recommendations. Pediatric cases use an age-scaled patient sprite; the clinical
+recommendations. The patient sprite is a generic illustration shared by cases; the clinical
 case record and findings remain the source of patient details.
 
 FILES
