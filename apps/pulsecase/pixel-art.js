@@ -57,7 +57,7 @@
     const role = uniforms[options.role] ? options.role : 'lead', u = uniforms[role];
     const skin = c[options.skin] || u.skin, hair = c[options.hair] || u.hair;
     const step = options.walking ? Math.abs(Math.floor(Number(options.frame) || 0)) % 2 : 0;
-    const back = !!options.back;
+    const back = !!options.back, working = !!options.working, reach = working ? Math.abs(Math.floor(Number(options.frame) || 0)) % 2 : 0;
     // Twenty native pixels across, thirty-one high; shared silhouette for every role.
     r(5, 0, 10, 1, c.ink); r(3, 1, 14, 2, c.ink); r(2, 3, 16, 10, c.ink);
     r(1, 6, 18, 6, c.ink); r(3, 13, 14, 3, c.ink); r(5, 16, 10, 2, c.ink);
@@ -77,6 +77,7 @@
     r(4, 17, 12, 11, c.ink); r(2, 18, 3, 8, c.ink); r(15, 18, 3, 8, c.ink);
     r(5, 17, 10, 9, u.main); r(3, 19 + step, 2, 4, u.main); r(15, 19 - step, 2, 4, u.main);
     r(3, 23 + step, 2, 2, skin); r(15, 23 - step, 2, 2, skin);
+    if (working) { r(0, 20 - reach, 5, 4, c.ink); r(1, 21 - reach, 3, 2, skin); r(15, 18 + reach, 5, 4, c.ink); r(16, 19 + reach, 2, 2, u.main); r(18, 19 + reach, 1, 2, skin); }
     r(5, 24, 10, 2, u.shade); r(5, 18, 1, 6, u.light);
     r(8, 17, 4, 2, c.paper); r(9, 19, 2, 1, u.shade);
     if (back) { r(6, 20, 8, 2, u.light); r(7, 22, 6, 1, u.shade); }
@@ -94,11 +95,12 @@
 
   function patient(options = {}) {
     const s = shape(), r = s.rect, p = s.poly, c = palette;
-    // Identical examination bed for each encounter; age changes only the figure.
+    // Shared cot proportions; the ambulance version adds its folding underframe.
     r(10, 25, 3, 12, c.ink); r(44, 35, 3, 9, c.ink);
     r(10, 26, 2, 10, c.metal); r(44, 36, 2, 7, c.metal);
     r(8, 35, 7, 5, c.ink); r(42, 42, 7, 5, c.ink);
     r(10, 36, 3, 3, c.inkSoft); r(44, 43, 3, 3, c.inkSoft);
+    if (options.stretcher) { p([[12, 28], [14, 28], [45, 41], [43, 41]], c.gold); p([[12, 36], [14, 36], [44, 30], [44, 33]], c.gold); }
     p([[1, 19], [20, 9], [57, 28], [38, 38], [1, 20]], c.ink);
     p([[2, 20], [38, 38], [38, 42], [2, 24]], c.ink);
     p([[3, 21], [37, 38], [37, 40], [3, 23]], c.metal);
@@ -141,7 +143,19 @@
   function prop(name, options = {}) {
     const s = shape(), r = s.rect, p = s.poly, c = palette;
     let width = 24, height = 32;
-    if (name === 'monitor') {
+    if (name === 'mounted-monitor') {
+      width = 24; height = 24;
+      r(10, 17, 4, 7, c.ink); r(11, 18, 2, 6, c.metalShade);
+      r(1, 1, 22, 19, c.ink); r(2, 2, 20, 17, c.paper);
+      r(3, 3, 16, 13, c.ink); r(4, 4, 14, 11, c.navyShade);
+      r(4, 4, 14, 2, c.navy); r(20, 5, 1, 2, options.live ? c.green : c.metalShade);
+      r(20, 9, 1, 2, c.metalShade); r(5, 17, 10, 1, c.metal);
+      if (options.live) r(6, 11, 10, 1, c.mint);
+    } else if (name === 'tablet') {
+      width = 24; height = 18;
+      r(1, 1, 22, 16, c.ink); r(2, 2, 20, 14, c.navy); r(3, 3, 17, 12, c.paper);
+      r(5, 5, 11, 1, c.mintDark); r(5, 8, 13, 1, c.metalShade); r(5, 11, 8, 1, c.metalShade); r(21, 8, 1, 3, c.metal);
+    } else if (name === 'monitor') {
       height = 38;
       r(10, 21, 4, 13, c.ink); r(11, 22, 2, 10, c.metal);
       r(4, 33, 16, 2, c.ink); r(3, 35, 4, 3, c.ink); r(17, 35, 4, 3, c.ink);

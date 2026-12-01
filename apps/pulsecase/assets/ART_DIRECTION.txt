@@ -1,4 +1,4 @@
-PULSE//CASE V15 — ONE PIXEL ART SYSTEM
+PULSE//CASE V16 — ONE PIXEL ART SYSTEM
 
 The active artwork is defined in ../pixel-art.js. Characters, patients, clinical
 equipment and interface icons use the same integer-pixel primitives. There are
@@ -12,26 +12,32 @@ VISUAL RULES
 - Cream and mint interiors, navy lead uniform, mint assessment uniform, blue
   airway uniform and coral treatment uniform.
 - Every clinician uses the same 20 x 31 pixel proportions and walking poses.
-- The patient is rendered on a 58 x 48 pixel examination bed. Adult, child and
-  infant figures use the same bed and palette without inventing clinical signs.
+- The patient is rendered on a 58 x 48 pixel cot. The ambulance version adds a
+  folding stretcher underframe. Adult, child and infant figures share its palette
+  and proportions without inventing clinical signs.
 - Isometric shapes are filled with integer scanlines; no smoothed vector edge,
   gradients, high-resolution sprite crop or independently scaled character art.
 - Scenes upscale native pixels with nearest-neighbor rendering. UI SVGs use
   shape-rendering="crispEdges" and the same source drawing commands.
-- No ambulance prop. Clinical space has a fixed patient bed and care stations.
+- Patient care uses one cutaway ambulance compartment: ribbed floor, cot rails,
+  rear double doors, mounted monitor, side cabinetry and attendant bench.
+- Dispatch uses a separate team briefing room. There is no exterior ambulance.
+- Airway, assessment and treatment clinicians have distinct positions and click
+  targets. Busy poses animate without changing their native proportions.
 
 API
 PulsePixel.palette: frozen shared color vocabulary.
 PulsePixel.uniforms: lead, assessment, airway and treatment role colors.
-PulsePixel.drawPerson(ctx, x, y, {role, scale, back, walking, frame}).
-PulsePixel.drawPatient(ctx, x, y, {variant: 'adult'|'child'|'infant', scale}).
+PulsePixel.drawPerson(ctx, x, y, {role, scale, back, walking, working, frame}).
+PulsePixel.drawPatient(ctx, x, y, {variant: 'adult'|'child'|'infant', scale, stretcher}).
 PulsePixel.drawProp(ctx, name, x, y, {scale, live}).
 PulsePixel.icon(name): safe standalone inline SVG using the same pixel shapes.
 
 All x/y positions use the bottom-center anchor. Scale is an integer of at least
 one. Person dimensions are 20 x 31 pixels; the patient-bed unit is 58 x 48.
 Props include monitor, cart/equipment/care, plant, radio, chart/handoff/results,
-tests, cabinet and desk/dispatch. Icons also include each team role and team.
+tests, cabinet and desk/dispatch. Ambulance fixtures include mounted-monitor and
+tablet. Icons also include each team role and team.
 
 Monitor artwork is an equipment symbol. It does not encode numbers, an ECG
 rhythm or a clinical interpretation. Its optional live mark indicates connection

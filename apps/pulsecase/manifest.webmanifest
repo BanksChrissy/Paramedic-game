@@ -1,7 +1,7 @@
 {
-  "name": "Pulse//Case — Pixel Clinical Team",
+  "name": "Pulse//Case — Ambulance Team",
   "short_name": "Pulse//Case",
-  "description": "A 2.5D clinical team study game with dispatch briefings, a standardized patient room and 226 encounters",
+  "description": "A pixel paramedic study game with individual clinician tasks, a shared ambulance interior, dispatch briefings and 226 encounters",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",

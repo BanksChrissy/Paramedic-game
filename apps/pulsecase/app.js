@@ -326,16 +326,48 @@ function taskAssignee(kind,id){
  if(['recheck','neuro_recheck','telemetry','plr'].includes(id)||item?.group==='ESCALATE')return 'assessment';
  return 'treatment';
 }
-function teamRole(task=g?.activeTask){const id=task?.assignee||(task?.kind?taskAssignee(task.kind,task.id):'assessment');return TEAM_ROLES.find(member=>member.id===id)||TEAM_ROLES[0]}
+function teamRole(task=g?.activeTask){const id=typeof task==='string'?task:task?.assignee||(task?.kind?taskAssignee(task.kind,task.id):'assessment');return TEAM_ROLES.find(member=>member.id===id)||TEAM_ROLES[0]}
 function teamSpeaker(task=g?.activeTask){return teamRole(task).short.toUpperCase()}
-function teamRoster(){return `<div class="team-roster" aria-label="Clinical team roles">${(g.team?.members||TEAM_ROLES).map(member=>{const active=g.activeTask?.assignee===member.id?g.activeTask:null;const queued=g.queue.filter(task=>task.assignee===member.id).length;const state=active?(active.status==='clarify'?'Awaiting your confirmation':'Working'):(queued?'Next in task queue':'Ready');return `<div class="team-member ${active?'is-working':''} ${active?.status==='clarify'?'needs-answer':''}" data-role="${member.id}"><span class="team-role-icon" aria-hidden="true">${window.PulsePixel?.icon?.(member.id)||''}</span><div><b class="team-member-role">${esc(member.label)}</b><span class="team-member-state">${state}</span><small>${esc(member.duties)}</small></div></div>`}).join('')}</div>`}
+function teamActiveTasks(){return g?Object.values(g.team.active||{}).filter(Boolean).sort((a,b)=>a.uid-b.uid):[]}
+function clinicianState(role){
+ const member=g?.team.members.find(member=>member.id===role);if(!member)return null;
+ return {member,active:g.team.active[role]||null,queue:g.queue.filter(task=>task.assignee===role),completed:g.completedTasks.filter(task=>task.assignee===role),held:(g.heldTasks||[]).filter(task=>task.assignee===role)};
+}
+function syncActiveTask(){if(!g)return;const tasks=teamActiveTasks();g.activeTask=g.team.active[g.team.selectedRole]||tasks.find(task=>task.status==='clarify')||tasks[0]||null}
+function selectTeamRole(role){if(!g||!TEAM_ROLES.some(member=>member.id===role))return false;g.team.selectedRole=role;syncActiveTask();return true}
+function taskByUid(uid){return teamActiveTasks().find(task=>task.uid===Number(uid))||null}
+function clarificationTask(uid){
+ if(uid!==null&&uid!==undefined){const task=taskByUid(uid);return task?.status==='clarify'?task:null}
+ const tasks=teamActiveTasks().filter(task=>task.status==='clarify');return tasks.length===1?tasks[0]:null;
+}
+function clinicianCatalog(role){if(!TEAM_ROLES.some(member=>member.id===role))return [];return [['assess',ASSESS],['test',TESTS],['treat',TREAT]].flatMap(([kind,items])=>items.filter(item=>taskAssignee(kind,item.id)===role).map(item=>({...item,kind,assignee:role})))}
+function clinicianStatus(role){const state=clinicianState(role);return !state?'Unavailable':state.active?.status==='clarify'?'Confirm':state.active?'Working':state.queue.length?state.queue.length+' queued':'Ready'}
+function teamRoster(){return `<div class="team-roster" aria-label="Clinical team roles">${g.team.members.map(member=>{const state=clinicianState(member.id);return `<button type="button" class="team-member ${state.active?'is-working':''} ${state.active?.status==='clarify'?'needs-answer':''}" data-role="${member.id}" onclick="PulseGame.openClinician('${member.id}')" aria-label="Open ${member.label} tasks"><span class="team-role-icon" aria-hidden="true">${window.PulsePixel?.icon?.(member.id)||''}</span><span><b class="team-member-role">${esc(member.label)}</b><span class="team-member-state">${clinicianStatus(member.id)}${state.queue.length?' · '+state.queue.length+' queued':''}</span><small>${esc(member.duties)}</small></span></button>`}).join('')}</div>`}
+function clinicianTaskCard(task){if(!task)return '<div class="clinician-current is-ready"><b>Ready for a task</b><p>Choose an assessment, test or care order below.</p></div>';return `<section class="operator-task clinician-current ${task.status==='clarify'?'needs-answer':''}" data-task-uid="${task.uid}"><div class="task-meta"><span>${task.status==='clarify'?'CONFIRMATION REQUIRED':'IN PROGRESS'}</span><span>${esc(teamRole(task).short).toUpperCase()}</span></div><h3 class="task-title">${esc(task.label)}</h3>${task.status==='clarify'?`<div class="challenge">${task.safetyHold?'<p class="warning">Order held. Correct the safety concern before this clinician proceeds.</p>':''}<p><span>${esc(teamSpeaker(task))} /</span> “${esc(task.prompt.line)}”</p><div class="challenge-choices">${task.prompt.choices.map((choice,index)=>`<button type="button" class="decision-choice" onclick="resolveChoice(${index},${task.uid})"><span class="choice-num">${String(index+1).padStart(2,'0')}</span><span class="choice-copy">${esc(choice[0])}</span><span class="choice-send">CONFIRM</span></button>`).join('')}</div><button type="button" class="abort-task" onclick="abortTask(${task.uid})">CANCEL UNSTARTED ORDER</button></div>`:`<div class="progress"><div data-task-progress="${task.uid}" style="width:${clamp(100*(g.time-task.started)/(task.finishAt-task.started),0,100)}%"></div></div><div class="task-remaining" data-task-remaining="${task.uid}">EST. ${niceTime(task.finishAt-g.time)} REMAINING</div>`}<button type="button" class="btn small ghost" onclick="repeatCommand(${task.uid})">REPEAT ORDER</button></section>`}
+function clinicianQueueMarkup(role){const queue=clinicianState(role)?.queue||[];return `<section class="clinician-queue" aria-label="${esc(teamRole(role).short)} task queue"><div class="task-meta"><span>QUEUED FOR ${esc(teamRole(role).short).toUpperCase()}</span><span>${queue.length}/3</span></div>${queue.length?`<div class="queue-items">${queue.map(task=>`<div><span>${esc(task.label)}</span><button type="button" onclick="cancelQueuedTask(${task.uid})" aria-label="Cancel queued ${esc(task.label)}">REMOVE</button></div>`).join('')}</div>`:'<p class="tiny">No tasks waiting for this clinician.</p>'}</section>`}
+function requestClinicianTask(role,kind,id){
+ if(!g||g.finished||g.paused||!clinicianCatalog(role).some(item=>item.kind===kind&&item.id===id))return false;
+ if(kind==='treat')return openCareOrder(id,role);
+ if(kind==='test'&&g.ordered[id]){testClick(id);return true}
+ return queueCommand(kind,id,{assignee:role});
+}
+function setClinicianTab(role,kind){if(!g||!clinicianCatalog(role).some(item=>item.kind===kind))return false;g.team.catalogTabs[role]=kind;render();return true}
+function setClinicianQuery(role,value){if(!g||!TEAM_ROLES.some(member=>member.id===role))return;const query=String(value||'').toLowerCase().trim();g.team.queries[role]=String(value||'');document.querySelectorAll?.('.clinician-task[data-role="'+role+'"]').forEach(row=>{row.hidden=!row.dataset.search.includes(query)});const visible=clinicianCatalog(role).filter(item=>item.kind===g.team.catalogTabs[role]&&(item.label+' '+item.group+' '+(item.route||'')).toLowerCase().includes(query)).length;const count=$('clinician-match-count');if(count)count.textContent=visible+' tasks';const empty=$('clinician-no-tasks');if(empty)empty.hidden=visible>0}
+function renderClinician(role){
+ const state=clinicianState(role);if(!state)return '';
+ const catalog=clinicianCatalog(role),kinds=['assess','test','treat'].filter(kind=>catalog.some(item=>item.kind===kind));
+ const selected=kinds.includes(g.team.catalogTabs[role])?g.team.catalogTabs[role]:kinds[0];g.team.catalogTabs[role]=selected;
+ const query=g.team.queries[role]||'',matches=item=>(item.label+' '+item.group+' '+(item.route||'')).toLowerCase().includes(query.toLowerCase().trim());
+ const items=catalog.filter(item=>item.kind===selected),count=items.filter(matches).length;
+ return `<section class="clinician-panel" data-role="${role}" aria-label="${esc(state.member.label)} tasks"><header class="clinician-header"><span class="clinician-portrait" aria-hidden="true">${window.PulsePixel?.icon?.(role)||''}</span><div class="clinician-copy"><span class="clinician-status">${clinicianStatus(role)}</span><h3>${esc(state.member.label)}</h3><p>${esc(state.member.duties)}</p></div></header>${state.active||state.queue.length?`<div class="clinician-work">${clinicianTaskCard(state.active)}${clinicianQueueMarkup(role)}</div>`:''}<section class="clinician-catalog" aria-label="Available ${esc(state.member.short.toLowerCase())} tasks"><div class="clinician-tabs" role="group" aria-label="Task category">${kinds.map(kind=>`<button type="button" class="${kind===selected?'is-selected':''}" aria-pressed="${kind===selected}" onclick="setClinicianTab('${role}','${kind}')">${({assess:'Assessments',test:'Tests',treat:'Care'})[kind]}</button>`).join('')}</div><label class="clinician-search"><span>Find a task</span><input type="search" data-register-kind="clinician-${role}" value="${esc(query)}" placeholder="Search ${state.member.short.toLowerCase()} tasks" oninput="setClinicianQuery('${role}',this.value)" aria-label="Search ${esc(state.member.short.toLowerCase())} tasks"></label><div class="task-meta"><span>ASSIGN TO ${esc(state.member.short).toUpperCase()}</span><span id="clinician-match-count">${count} tasks</span></div><div class="clinician-task-list">${items.map(item=>{const active=state.active?.kind===item.kind&&state.active?.id===item.id?state.active:null,queued=state.queue.some(task=>task.kind===item.kind&&task.id===item.id),assigned=!!active||queued,completed=item.kind==='assess'?g.observations.some(observation=>observation.id===item.id):item.kind==='test'?!!g.ordered[item.id]:g.performed.includes(item.id),repeatable=item.kind!=='treat'||item.repeat&&(g.actionCounts[item.id]||0)<actionLimit(item),disabled=assigned||completed&&!repeatable;return `<button type="button" class="clinician-task ${queued?'is-queued':active?'is-working':''}" data-role="${role}" data-kind="${item.kind}" data-task-id="${esc(item.id)}" data-search="${esc((item.label+' '+item.group+' '+(item.route||'')).toLowerCase())}" ${matches(item)?'':'hidden'} ${disabled?'disabled':''} onclick="requestClinicianTask('${role}','${item.kind}','${item.id}')"><span class="clinician-task-copy"><b>${esc(item.label)}</b><small class="clinician-task-meta">${esc(item.group)}${item.route?' · '+esc(item.route):''} · ${item.cost}s</small></span><span class="clinician-task-state">${active?active.status==='clarify'?'Confirm':'Working':queued?'Queued':completed?repeatable?(item.kind==='test'?'Review':'Repeat'):'Done':item.kind==='treat'?'Order':'Assign'}</span></button>`}).join('')}</div><p class="tiny" id="clinician-no-tasks" ${count?'hidden':''}>No tasks match this search.</p></section><section class="clinician-history" aria-label="${esc(state.member.short)} completed work"><div class="task-meta"><span>COMPLETED BY ${esc(state.member.short).toUpperCase()}</span><span>${state.completed.length}</span></div>${state.completed.length?state.completed.slice(-4).reverse().map(task=>`<div class="record-event"><time>${niceTime(task.doneAt)}</time><span>${esc(task.label)}</span></div>`).join(''):'<p class="tiny">No tasks completed yet.</p>'}${state.held.length?`<div class="task-meta"><span>HELD / NOT EXECUTED</span><span>${state.held.length}</span></div>${state.held.slice(-3).reverse().map(task=>`<div class="record-event"><time>${niceTime(task.heldAt)}</time><span><b>${esc(task.label)}</b><br>${esc(task.holdReason)}</span></div>`).join('')}`:''}</section></section>`;
+}
 // Retained compatibility hooks for older saved/test integrations. Team play has
 // no operator-injury system; errors remain in the patient-care record.
 function changeTrapPressure(){return false}
 function acknowledgeTrap(){if(g?.trap){g.trap.notice=null;g.trap.hold=false}}
 function trapOverlay(){return ''}
 function operatorCondition(){return 'Assessment · Airway · Treatment · You lead the team'}
-function roomCondition(){return 'The clinical team is with the patient. Findings, interventions and responses are recorded for the debrief.'}
+function roomCondition(){return 'The clinical team is with the patient in the ambulance compartment. Findings, interventions and responses are recorded for the debrief.'}
 
 function addDialogue(speaker,message){if(!g)return;g.comms.push({speaker,message,time:g.time});if(g.comms.length>16)g.comms.shift()}
 function record(message,type='info'){if(!g)return;g.events.unshift({time:g.time,message,type});if(g.events.length>100)g.events.length=100}
@@ -374,9 +406,9 @@ function beginScenario(caseId=null,assignment=null){
  const c=selectScenario(caseId);if(!c)return false;
  pendingDispatch=null;
  const encounterMode=assignment?.mode==='rush'?'rush':assignment?.mode==='study'?'study':mode;
- careDraft=null;modal=null;modalSampleIndex=null;nextTaskId=1;
+ careDraft=null;modal=null;modalSampleIndex=null;
  storage.setItem('pulseLastCaseId',c.id);
- g={caseId:c.id,mode:encounterMode,studyTopicRevealed:assignment?!!assignment.studyTopicRevealed:!!window.StudyLibrary?.isFocused?.(),time:0,stability:c.stability,vitals:{...c.vitals},ecgType:c.ecg,labs:{...c.labs},exam:{...c.exam},testReports:{...c.testReports},tab:'room',resultsTab:'labs',careSection:'med',registerFilters:{},registerQueries:{},observations:[],events:[],ordered:{},testHistory:{},reports:{},performed:[],effectiveActions:[],actionHistory:[],reassessments:[],lastTherapeuticAt:-1,treatmentSequence:0,actionCounts:{},lastActionAt:{},errors:[],score:0,seenEscalation:false,lastClinicalEvent:'',lastClinicalEventAt:-1000,workingDx:'',paused:false,finished:false,finishReason:'',team:{members:TEAM_ROLES.map(member=>({...member,completed:0})),lastBrief:-1000,communicationErrors:0},trap:{pressure:0,stage:0,hold:false,notice:null,audit:[],incidents:[]},comms:[],queue:[],activeTask:null,completedTasks:[],heldTasks:[],caseID:'04',alarmState:false,monitorOn:false};
+ g={caseId:c.id,mode:encounterMode,studyTopicRevealed:assignment?!!assignment.studyTopicRevealed:!!window.StudyLibrary?.isFocused?.(),time:0,stability:c.stability,vitals:{...c.vitals},ecgType:c.ecg,labs:{...c.labs},exam:{...c.exam},testReports:{...c.testReports},tab:'room',resultsTab:'labs',careSection:'med',registerFilters:{},registerQueries:{},observations:[],events:[],ordered:{},testHistory:{},reports:{},performed:[],effectiveActions:[],actionHistory:[],reassessments:[],lastTherapeuticAt:-1,treatmentSequence:0,actionCounts:{},lastActionAt:{},errors:[],score:0,seenEscalation:false,lastClinicalEvent:'',lastClinicalEventAt:-1000,workingDx:'',paused:false,finished:false,finishReason:'',team:{members:TEAM_ROLES.map(member=>({...member,completed:0})),active:{assessment:null,airway:null,treatment:null},selectedRole:'assessment',catalogTabs:{assessment:'assess',airway:'assess',treatment:'treat'},queries:{assessment:'',airway:'',treatment:''},lastBrief:-1000,communicationErrors:0},trap:{pressure:0,stage:0,hold:false,notice:null,audit:[],incidents:[]},comms:[],queue:[],activeTask:null,completedTasks:[],heldTasks:[],caseID:'04',alarmState:false,monitorOn:false};
  window.PulseGame?.reset(c.id);
  addDialogue('TEAM','Assessment, airway and treatment clinicians are at the bedside. You are the team lead. Assign the next priority.');
  addDialogue('SYSTEM',g.mode==='study'?'Study session. Clinical changes continue; pause whenever you need.':'Challenge session. Clinical time runs faster. Team members acknowledge and carry out your orders.');
@@ -426,36 +458,26 @@ function monitorHTML(){return `<section class="panel monitor ${g.monitorOn?'on':
 <div class="monitor-rack" aria-label="Simulated telemetry overview">${telemetryTraceCard('ecg','II','ECG','hr')}${telemetryTraceCard('pleth','SpO₂','PLETH','spo2')}${telemetryTraceCard('capno','CO₂','CAPNO','etco2')}${telemetryTraceCard('resp','RESP','IMPEDANCE','rr')}${metricCard('bp')}${metricCard('temp')}</div>
 <div class="monitor-disclaimer"><span class="sim-pill">${g.monitorOn?'SIM':'STANDBY'}</span>${g.monitorOn?' Signals active. NIBP intermittent.':' Telemetry idle until enabled.'}</div></section>`}
 
-function renderOperator(){const active=g.activeTask;const comms=g.comms.slice(-5);return `<section class="panel operator" id="operator-console" aria-label="Clinical team"><div class="module-head operator-top"><div><div class="module-kicker">PATIENT ROOM 04</div><div class="module-heading">CLINICAL TEAM <span class="minor">/ YOU LEAD</span></div></div><span class="module-on-air"><i class="signal-bullet"></i>${active?'TASK ACTIVE':'READY'}</span></div>
-${teamRoster()}
-<div class="radio-line"><span class="radio-port">TEAM COMMUNICATION</span><span class="radio-state">Closed-loop orders</span></div>
-<div class="operator-history" id="operator-history" aria-label="Recent team communication">${comms.map(x=>`<div class="transcript-line ${x.speaker!=='YOU'&&x.speaker!=='SYSTEM'?'from-team':''}"><span class="transcript-id">${esc(x.speaker)}</span><span class="transcript-time">${niceTime(x.time)}</span><span class="transcript-message">${esc(x.message)}</span></div>`).join('')}</div>
-<div class="operator-task ${active?.status==='clarify'?'needs-answer':''}">
-${active?`<div class="task-meta"><span>${active.status==='clarify'?'CONFIRMATION REQUIRED':'IN PROGRESS'}</span><span>${esc(teamRole(active).short).toUpperCase()}</span></div><div class="task-title">${esc(active.label)}</div>
-${active.status==='clarify'?`<div class="challenge">${active.safetyHold?'<p class="warning">Order held. Correct the safety concern before the team proceeds.</p>':''}<p><span>${esc(teamSpeaker(active))} /</span> “${esc(active.prompt.line)}”</p><div class="challenge-choices">${active.prompt.choices.map((x,i)=>`<button class="decision-choice" onclick="resolveChoice(${i})"><span class="choice-num">${String(i+1).padStart(2,'0')}</span><span class="choice-copy">${esc(x[0])}</span><span class="choice-send">CONFIRM</span></button>`).join('')}</div><button class="abort-task" onclick="abortTask()">CANCEL UNSTARTED ORDER</button></div>`:
-`<div class="progress"><div id="task-progress" style="width:${clamp(100*(g.time-active.started)/(active.finishAt-active.started),0,100)}%"></div></div><div class="task-remaining" id="task-remaining">EST. ${niceTime(active.finishAt-g.time)} REMAINING</div>`}`:
-`<div class="task-meta"><span>TEAM READY</span><span>QUEUE CLEAR</span></div><div class="task-title standby-copy">Assign the next clinical priority.</div>`}</div>
-${g.queue.length?`<div class="queue-line"><span>QUEUED ${g.queue.length}/3</span><div class="queue-items">${g.queue.map(t=>`<div><span>${esc(t.label)}<small class="team-queue-role">${esc(teamRole(t).label)}</small></span><button onclick="cancelQueuedTask(${t.uid})" aria-label="Cancel queued ${esc(t.label)}">REMOVE</button></div>`).join('')}</div></div>`:''}
-<p class="tiny team-queue-note">Bedside tasks run in priority order. Each clinician owns the task assigned to their role.</p>
-<div class="com-actions"><button class="btn small" onclick="briefTeam()">TEAM BRIEF</button><button class="btn small ghost" onclick="repeatCommand()" ${!active?'disabled':''}>REPEAT ORDER</button><button class="btn small ghost" onclick="toggleAudio()">AUDIO ${audioOn?'ON':'OFF'}</button></div></section>`}
+function renderOperator(){const tasks=teamActiveTasks(),comms=g.comms.slice(-5);return `<section class="panel operator" id="operator-console" aria-label="Clinical team"><div class="module-head operator-top"><div><div class="module-kicker">AMBULANCE / PATIENT COMPARTMENT</div><div class="module-heading">CLINICAL TEAM <span class="minor">/ YOU LEAD</span></div></div><span class="module-on-air"><i class="signal-bullet"></i>${tasks.length} ACTIVE</span></div>${teamRoster()}<p class="tiny team-queue-note">Select a clinician to assign their tasks. Each clinician works independently and follows their own queue.</p>${tasks.map(clinicianTaskCard).join('')}<div class="radio-line"><span class="radio-port">TEAM COMMUNICATION</span><span class="radio-state">Closed-loop orders</span></div><div class="operator-history" id="operator-history" aria-label="Recent team communication">${comms.map(x=>`<div class="transcript-line ${x.speaker!=='YOU'&&x.speaker!=='SYSTEM'?'from-team':''}"><span class="transcript-id">${esc(x.speaker)}</span><span class="transcript-time">${niceTime(x.time)}</span><span class="transcript-message">${esc(x.message)}</span></div>`).join('')}</div><div class="com-actions"><button class="btn small" onclick="briefTeam()">TEAM BRIEF</button><button class="btn small ghost" onclick="toggleAudio()">AUDIO ${audioOn?'ON':'OFF'}</button></div></section>`}
 
 const NAV=[['room','CASE','01'],['exam','EXAM','02'],['orders','TESTS','03'],['results','RESULTS','04'],['care','CARE','05'],['chart','CHART','06']];
 function navButtons(){return NAV.map(([id,label,symbol])=>`<button type="button" class="tab ${g.tab===id?'active':''}" onclick="switchTab('${id}')" aria-current="${g.tab===id?'page':'false'}"><span class="symbol">${symbol}</span><span class="nav-text">${label}</span>${id==='results'&&TESTS.some(t=>g.ordered[t.id]&&g.ordered[t.id].ready<=g.time)?'<i class="nav-pip"></i>':''}</button>`).join('')}
 function readyResultsCount(){return TESTS.filter(t=>g.ordered[t.id]&&g.ordered[t.id].ready<=g.time).length}
-function liveTaskCount(){return g.queue.length+(g.activeTask?1:0)}
-function deskStatus(){return `<div class="desk-statusbar"><div class="desk-stat"><span>TEAM</span><b>${g.activeTask?(g.activeTask.status==='clarify'?'REPLY REQUIRED':'TASK LIVE'):'STANDBY'}</b><small>${g.activeTask?esc(teamRole().short+' · '+g.activeTask.label):'Queue clear'}</small></div><div class="desk-stat"><span>QUEUE</span><b>${String(liveTaskCount()).padStart(2,'0')}</b><small>${g.queue.length} waiting</small></div><div class="desk-stat"><span>RESULTS</span><b>${String(readyResultsCount()).padStart(2,'0')}</b><small>${Object.keys(g.ordered).length} ordered</small></div><div class="desk-stat"><span>STATUS</span><b style="color:${statusColor()}">${statusText().toUpperCase()}</b><small>${Math.round(g.stability)}% reserve</small></div></div>`}
+function liveTaskCount(){return g.queue.length+teamActiveTasks().length}
+function deskStatus(){const tasks=teamActiveTasks(),pending=tasks.filter(task=>task.status==='clarify');return `<div class="desk-statusbar"><div class="desk-stat"><span>TEAM</span><b>${pending.length?pending.length+' TO CONFIRM':tasks.length?tasks.length+' ACTIVE':'STANDBY'}</b><small>${pending.length?pending.map(task=>esc(teamRole(task).short)).join(' · '):tasks.length?tasks.map(task=>esc(teamRole(task).short)).join(' · '):'All clinicians ready'}</small></div><div class="desk-stat"><span>TASKS</span><b>${String(liveTaskCount()).padStart(2,'0')}</b><small>${g.queue.length} waiting</small></div><div class="desk-stat"><span>RESULTS</span><b>${String(readyResultsCount()).padStart(2,'0')}</b><small>${Object.keys(g.ordered).length} ordered</small></div><div class="desk-stat"><span>STATUS</span><b style="color:${statusColor()}">${statusText().toUpperCase()}</b><small>${Math.round(g.stability)}% reserve</small></div></div>`}
+
 function miniTelemetry(){return `<div id="telemetry-mini" class="telemetry-mini" hidden aria-label="Floating patient vitals"><span>HR <strong class="mono" id="mini-hr">${vitalDisplay('hr').value}</strong></span><span>SpO₂ <strong class="mono" id="mini-spo2">${vitalDisplay('spo2').value}</strong></span><span>BP <strong class="mono" id="mini-bp">${vitalDisplay('bp').value}</strong></span><span>RR <strong class="mono" id="mini-rr">${vitalDisplay('rr').value}</strong></span><button class="mini-jump" type="button" onclick="jumpToMonitor()" aria-label="Return to patient monitor">↑</button></div><div id="operator-alert" class="operator-alert" hidden><button type="button" onclick="jumpToOperator()"><span class="lamp" style="background:var(--amber)"></span><b>Your team needs confirmation</b><span>Open team</span></button></div>`}
 function jumpToOperator(){if(window.PulseGame&&g&&!g.finished){window.PulseGame.open('relay');return}const op=document.querySelector('.operator');if(op)window.scrollTo({top:Math.max(0,window.scrollY+op.getBoundingClientRect().top-105),behavior:'auto'})}
 function jumpToMonitor(){if(window.PulseGame&&g&&!g.finished){window.PulseGame.open('monitor');return}const op=document.querySelector('.monitor');if(op)window.scrollTo({top:Math.max(0,window.scrollY+op.getBoundingClientRect().top-105),behavior:'auto'})}
 function powerMonitor(force){if(!g||g.finished)return;const next=typeof force==='boolean'?force:!g.monitorOn;if(next===g.monitorOn)return;g.monitorOn=next;if(next){record('Telemetry feed enabled.');toast('Telemetry activated.','good');}else{record('Telemetry feed placed in standby.');toast('Telemetry paused.');}render()}
 function updateFloatingHud(){if(!g||g.finished)return;const mini=$('telemetry-mini'),monitor=document.querySelector('.monitor');if(mini&&monitor){mini.hidden=!g.monitorOn||monitor.getBoundingClientRect().bottom>100;for(const id of ['hr','spo2','bp','rr']){const value=vitalDisplay(id).value,e=$('mini-'+id);if(e&&e.textContent!==String(value))e.textContent=String(value)}}
- const alert=$('operator-alert'),challenge=document.querySelector('.challenge');if(alert){const show=g.activeTask?.status==='clarify' && (!challenge||challenge.getBoundingClientRect().top>window.innerHeight-145||challenge.getBoundingClientRect().bottom<100);alert.hidden=!show}}
+ const alert=$('operator-alert'),challenge=document.querySelector('.challenge');if(alert){const show=teamActiveTasks().some(task=>task.status==='clarify') && (!challenge||challenge.getBoundingClientRect().top>window.innerHeight-145||challenge.getBoundingClientRect().bottom<100);alert.hidden=!show}}
 function mainCase(){const c=getCase();if(window.PulseGame)return window.PulseGame.renderCase(c,g);return `${topbar()}${miniTelemetry()}<div class="dashboard"><div class="patient-head"><div class="patient-identity"><div class="patient-key"><span class="patient-case">FILE 04 / <span class="onair">ACTIVE</span></span><span class="patient-age">${esc(c.patient)}</span></div><h1>${esc(c.name)}</h1><p class="patient-complaint">${esc(c.chief)}</p></div><div class="patient-status"><span class="reserve-label" id="status-label" style="color:${statusColor()}">${statusText()}</span><span class="reserve-track"><span id="reserve-fill" class="reserve-fill" style="display:block;width:${g.stability}%;background:${statusColor()}"></span></span><span class="patient-last">${g.studyTopicRevealed?'FOCUSED PRACTICE':'DIAGNOSIS UNKNOWN'}</span></div><div class="case-clock-wrap"><span class="time-label">ELAPSED</span><div class="case-clock mono" id="clock">${niceTime(g.time)}</div></div></div><div class="workgrid">${monitorHTML()}<aside class="left-rail">${renderOperator()}</aside><section class="panel desk"><div class="desk-top"><div class="module-kicker">03 / CLINICAL WORKSTATION · SESSION LIVE</div><div class="desk-name">${({room:'CASE RECORD',exam:'PHYSICAL EXAM',orders:'DIAGNOSTIC ORDERS',results:'RESULTS INBOX',care:'CARE / ORDERS',chart:'ENCOUNTER RECORD'})[g.tab]}</div><span class="desk-time mono" id="desk-clock">${niceTime(g.time)}</span></div>${deskStatus()}<nav class="tabs" aria-label="Workstation sections">${navButtons()}</nav><div class="desk-body" id="desk-body">${tabContent()}</div></section></div></div><nav class="dock" aria-label="Quick navigation">${navButtons()}</nav>`}
 function eventList(n){return g.events.slice(0,n).map(x=>`<div class="activity"><span class="stamp mono">${niceTime(x.time)}</span><span class="body">${esc(x.message)}</span></div>`).join('')||'<p class="tiny">No events yet.</p>'}
 function switchTab(id){if(!g||g.finished)return;g.tab=id;if(window.PulseGame){window.PulseGame.open('clinical',id);return}render();if(window.matchMedia('(max-width:790px)').matches){const pane=document.querySelector('.desk');if(pane){const top=Math.max(0,window.scrollY+pane.getBoundingClientRect().top-105);window.scrollTo({top,behavior:'auto'})}}}
 function tabContent(){switch(g.tab){case 'room':return room();case 'exam':return exam();case 'orders':return orders();case 'results':return results();case 'care':return care();case 'chart':return chart();default:return room()}}
-function room(){const c=getCase();return `<div class="room-grid"><div class="room-main"><div class="case-record"><div class="record-line"><span>DISPATCH NOTES</span><span class="mono">${niceTime(g.time)}</span></div><div class="dispatch-copy">${esc(window.PulseDispatch?window.PulseDispatch.notesFor(c).report:c.report)}</div><div class="record-line secondary"><span>ON APPROACH</span><span>INITIAL IMPRESSION</span></div><div class="dispatch-copy">${esc(c.arrival)}</div><div class="record-line secondary"><span>CLINICAL TEAM</span><span>ASSESSMENT / AIRWAY / TREATMENT</span></div><div class="record-line secondary"><span>CLINICAL STATE</span><span id="case-record-status">${statusText().toUpperCase()}</span></div></div><div class="room-register panel-lite"><div class="register-head"><div><span class="module-kicker">DIRECT ACCESS / FIRST CONTACT</span><h3>Assign a clinical task</h3></div><span class="register-sub">COMMON STARTING TASKS</span></div><div class="quick-command-list">${[{kind:'assess',id:'airway',text:'Assess airway and speech'},{kind:'assess',id:'breathing',text:'Check work of breathing'},{kind:'assess',id:'circulation',text:'Check pulses and perfusion'},{kind:'test',id:'glucose',text:'Obtain bedside glucose'},{kind:'test',id:'ecg12',text:'Record a 12-lead ECG'}].map((q,i)=>`<button class="quick-command" onclick="${q.kind==='test'?`testClick('${q.id}')`:`queueCommand('${q.kind}','${q.id}')`}"><span class="quick-no">${String(i+1).padStart(2,'0')}</span><span>${q.text}</span><span class="quick-chevron">→</span></button>`).join('')}</div></div></div><aside class="room-side"><div class="relay-snapshot"><div class="feed-title"><span>TEAM STATUS</span><span>${g.activeTask?(g.activeTask.status==='clarify'?'REPLY REQUIRED':'TASK LIVE'):'STANDBY'}</span></div><div class="relay-brief">${g.activeTask?`<strong>${esc(g.activeTask.label)}</strong><p>${g.activeTask.status==='clarify'?'The assigned clinician is waiting for your confirmation in the team panel.':'The assigned clinician is working. Open the team panel to review the task.'}</p>`:`<strong>Queue clear.</strong><p>Your assessment, airway and treatment clinicians are ready. Use Exam, Tests or Care to assign the next priority.</p>`}</div>${g.queue.length?`<div class="relay-queue"><span>QUEUED NEXT</span><ul>${g.queue.map(t=>`<li>${esc(teamRole(t).short)} · ${esc(t.label)}</li>`).join('')}</ul></div>`:''}</div><div class="case-lower"><div class="feed-title"><span>PATIENT ROOM / LIVE</span><button onclick="jumpToOperator()">OPEN TEAM</button></div><div class="ambient-line">${esc(roomCondition())}</div><div class="feed-title"><span>EVENT REGISTER</span><span>${g.events.length} ENTRIES</span></div>${eventList(8)}</div></aside></div>`}
-function taskOf(kind,id){return (g.activeTask&&g.activeTask.kind===kind&&g.activeTask.id===id)||g.queue.some(x=>x.kind===kind&&x.id===id)}
+function room(){const c=getCase(),tasks=teamActiveTasks();return `<div class="room-grid"><div class="room-main"><div class="case-record"><div class="record-line"><span>DISPATCH NOTES</span><span class="mono">${niceTime(g.time)}</span></div><div class="dispatch-copy">${esc(window.PulseDispatch?window.PulseDispatch.notesFor(c).report:c.report)}</div><div class="record-line secondary"><span>ON APPROACH</span><span>INITIAL IMPRESSION</span></div><div class="dispatch-copy">${esc(c.arrival)}</div><div class="record-line secondary"><span>CLINICAL TEAM</span><span>ASSESSMENT / AIRWAY / TREATMENT</span></div><div class="record-line secondary"><span>CLINICAL STATE</span><span id="case-record-status">${statusText().toUpperCase()}</span></div></div><div class="room-register panel-lite"><div class="register-head"><div><span class="module-kicker">DIRECT ACCESS / FIRST CONTACT</span><h3>Assign a clinical task</h3></div><span class="register-sub">COMMON STARTING TASKS</span></div><div class="quick-command-list">${[{kind:'assess',id:'airway',text:'Assess airway and speech'},{kind:'assess',id:'breathing',text:'Check work of breathing'},{kind:'assess',id:'circulation',text:'Check pulses and perfusion'},{kind:'test',id:'glucose',text:'Obtain bedside glucose'},{kind:'test',id:'ecg12',text:'Record a 12-lead ECG'}].map((q,i)=>`<button class="quick-command" onclick="${q.kind==='test'?`testClick('${q.id}')`:`queueCommand('${q.kind}','${q.id}')`}"><span class="quick-no">${String(i+1).padStart(2,'0')}</span><span>${q.text}</span><span class="quick-chevron">→</span></button>`).join('')}</div></div></div><aside class="room-side"><div class="relay-snapshot"><div class="feed-title"><span>TEAM STATUS</span><span>${tasks.some(task=>task.status==='clarify')?'CONFIRM REQUIRED':tasks.length?tasks.length+' ACTIVE':'STANDBY'}</span></div><div class="relay-brief">${tasks.length?`<strong>${tasks.length} active ${tasks.length===1?'assignment':'assignments'}</strong><p>${tasks.map(task=>esc(teamRole(task).short+': '+task.label+' ('+(task.status==='clarify'?'confirm':'working')+')')).join('<br>')}</p>`:`<strong>Queue clear.</strong><p>Your assessment, airway and treatment clinicians are ready. Use Exam, Tests or Care to assign the next priority.</p>`}</div>${g.queue.length?`<div class="relay-queue"><span>QUEUED NEXT</span><ul>${g.queue.map(t=>`<li>${esc(teamRole(t).short)} · ${esc(t.label)}</li>`).join('')}</ul></div>`:''}</div><div class="case-lower"><div class="feed-title"><span>AMBULANCE / LIVE</span><button onclick="jumpToOperator()">OPEN TEAM</button></div><div class="ambient-line">${esc(roomCondition())}</div><div class="feed-title"><span>EVENT REGISTER</span><span>${g.events.length} ENTRIES</span></div>${eventList(8)}</div></aside></div>`}
+function taskOf(kind,id){return teamActiveTasks().some(task=>task.kind===kind&&task.id===id)||g.queue.some(task=>task.kind===kind&&task.id===id)}
 function registerQueryKey(kind){return kind==='treat'?'treat-'+(g.careSection||'med'):kind}
 function registerQuery(kind){return (g.registerQueries?.[registerQueryKey(kind)]||'').trim().toLowerCase()}
 function actionButton(kind,item){
@@ -496,19 +518,22 @@ function care(){
  registerPanel('treat',items,groups,section==='med'?'MEDICATION REGISTER':'INTERVENTION REGISTER',section==='med'?'Choose a medication to open an order. The assigned clinician acknowledges and carries out each order.':'Assess, assist, resuscitate or request specialists. Assign each bedside action to the clinical team and review its completion.');
 }
 function setCareSection(section){if(!g||!['med','procedure'].includes(section))return;g.careSection=section;g.registerFilters=g.registerFilters||{};g.registerFilters.treat='ALL';const el=$('desk-body');if(el)el.innerHTML=tabContent()}
-function openCareOrder(id){
+function openCareOrder(id,assignee=null){
  if(!g||g.finished||g.paused||g.trap?.hold)return;
- const t=TREAT.find(x=>x.id===id);if(!t)return;
+ const t=TREAT.find(x=>x.id===id);if(!t||assignee&&taskAssignee('treat',id)!==assignee)return false;
  if(taskOf('treat',id)){toast('This order is already in the team queue.');return}
  if(g.performed.includes(id)&&(!t.repeat||(g.actionCounts[id]||0)>=actionLimit(t))){toast('This order has already been completed.');return}
- careDraft={id,preset:'standard'};renderCareDraft();
+ careDraft={id,preset:'standard',assignee:taskAssignee('treat',id)};renderCareDraft();return true;
 }
 function setCarePreset(preset){if(!careDraft||!['measured','standard','escalated'].includes(preset))return;careDraft.preset=preset;renderCareDraft()}
 function closeCareOrder(){careDraft=null;if(!modal&&!g?.trap?.notice)$('overlay-root').innerHTML=''}
-function commitCareOrder(){if(!careDraft||!g||g.finished)return;
+function commitCareOrder(){if(!careDraft||!g||g.finished||g.paused||g.trap?.hold)return false;
  const t=TREAT.find(x=>x.id===careDraft.id);if(!t)return;
- const preset=t.titratable?careDraft.preset:'standard';
- careDraft=null;queueCommand('treat',t.id,{preset});
+ const draft=careDraft,preset=t.titratable?draft.preset:'standard',assignee=draft.assignee;
+ careDraft=null;
+ const assigned=queueCommand('treat',t.id,{preset,assignee});
+ if(!assigned){careDraft=draft;renderCareDraft()}
+ return assigned;
 }
 function renderCareDraft(){if(!careDraft||!g||g.finished||g.paused||g.trap?.hold)return;
  const t=TREAT.find(x=>x.id===careDraft.id);if(!t)return;
@@ -517,12 +542,12 @@ function renderCareDraft(){if(!careDraft||!g||g.finished||g.paused||g.trap?.hold
  const options=[['measured','REDUCED / REASSESS','Slower, smaller initial response'],['standard','STANDARD PRESET','Verified assist-device program'],['escalated','RAPID / HIGH-INTENSITY','Faster response, greater adverse-effect exposure']];
  $('overlay-root').innerHTML=`<div class="overlay order-overlay" onclick="if(event.target===this)closeCareOrder()"><section class="order-sheet" role="dialog" aria-modal="true" aria-label="Order ${esc(t.label)}">
  <header class="order-sheet-top"><span>ORDER ENTRY / ${t.section==='med'?'PHARMACY':'BEDSIDE'}</span><button onclick="closeCareOrder()" aria-label="Close order">✕</button></header>
- <div class="order-title">${esc(t.label)}</div><div class="order-record"><div><small>ROUTE / MODULE</small><b>${esc(t.route)}</b></div><div><small>CATEGORY</small><b>${esc(t.group)}</b></div><div><small>TASK TIME</small><b>${t.cost}s</b></div></div>
+ <div class="order-title">${esc(t.label)}</div><p class="order-assignee">Assigned clinician: <b>${esc(teamRole(careDraft.assignee).label)}</b></p><div class="order-record"><div><small>ROUTE / MODULE</small><b>${esc(t.route)}</b></div><div><small>CATEGORY</small><b>${esc(t.group)}</b></div><div><small>TASK TIME</small><b>${t.cost}s</b></div></div>
  <p class="order-desc">${t.section==='med'?'Verified, sealed medication module. Clinical selection remains your responsibility.':'Supervised fictional assist equipment; no real procedure instructions.'}</p>
  ${t.titratable?`<div class="order-label">DELIVERY PRESET <span>SIMULATION ONLY — NO DOSING</span></div><div class="order-presets">${options.map(([id,name,desc])=>`<button class="order-preset ${careDraft.preset===id?'selected':''}" onclick="setCarePreset('${id}')"><b>${name}</b><small>${desc}</small></button>`).join('')}</div>`:'<div class="order-verified">VERIFIED MODULE · FIXED SIMULATION PRESET</div>'}
  ${t.iv&&!hasAccess?'<p class="order-blocked">Vascular access not established. Send an access order first.</p>':''}
  ${repeats?`<p class="order-repeat">PREVIOUSLY COMPLETED ${repeats} TIME${repeats>1?'S':''} · THIS IS A REPEAT ORDER</p>`:''}
- <div class="order-actions"><button class="order-cancel" onclick="closeCareOrder()">CANCEL</button><button class="order-transmit" ${t.iv&&!hasAccess?'disabled':''} onclick="commitCareOrder()">ASSIGN TO TEAM</button></div>
+ <div class="order-actions"><button class="order-cancel" onclick="closeCareOrder()">CANCEL</button><button class="order-transmit" ${t.iv&&!hasAccess?'disabled':''} onclick="commitCareOrder()">ASSIGN TO ${esc(teamRole(careDraft.assignee).short).toUpperCase()}</button></div>
  <footer>ALL CLINICAL EFFECTS ARE FICTIONAL AND SIMPLIFIED · ORDERS ARE LOGGED</footer></section></div>`;
 }
 function results(){return `<div class="result-tabs">${[['labs','LABORATORY'],['ecg','ECG'],['imaging','IMAGING / REPORTS']].map(([id,label])=>`<button class="result-tab ${g.resultsTab===id?'selected':''}" onclick="resultsTab('${id}')">${label}</button>`).join('')}</div>${resultBody()}`}
@@ -569,44 +594,56 @@ function testModeled(c,t){
 function chart(){return `<div class="record-line"><span>CASE FILE</span><span>04 / IN PROGRESS</span></div><div class="chart-stats"><div><span>ELAPSED</span><b>${niceTime(g.time)}</b></div><div><span>EXECUTED</span><b>${String(g.completedTasks.length).padStart(2,'0')}</b></div><div><span>RESULTS</span><b>${String(Object.values(g.ordered).filter(o=>g.time>=o.ready).length).padStart(2,'0')}</b></div></div><div class="report-divider"><span>WORKING DIAGNOSIS</span><span>UNVERIFIED</span></div><input id="dxinput" class="field" placeholder="Enter your differential here…" value="${esc(g.workingDx)}" oninput="setDiagnosis(this.value)"><p class="record-hint">Record your working differential, then compare it with the revealed pathology in the debrief.</p><div class="report-divider"><span>EXECUTED COMMANDS</span><span>${g.completedTasks.length} TASKS</span></div>${g.completedTasks.length?g.completedTasks.slice().reverse().map(x=>`<div class="record-event"><time>${niceTime(x.doneAt)}</time><span>${esc(x.label)}</span><small>${esc(teamRole(x).short.toUpperCase())}</small></div>`).join(''):'<div class="empty-record">No commands executed.</div>'}${g.heldTasks?.length?`<div class="report-divider"><span>HELD / NOT EXECUTED</span><span>${g.heldTasks.length} ORDERS</span></div>${g.heldTasks.slice().reverse().map(task=>`<div class="record-event"><time>${niceTime(task.heldAt)}</time><span><b>${esc(task.label)}</b><br>${esc(task.holdReason)}</span><small>${esc(teamRole(task).short.toUpperCase())}</small></div>`).join('')}`:''}<div class="report-divider"><span>CHARTED FINDINGS</span><span>${g.observations.length} ENTRIES</span></div>${g.observations.map(o=>`<div class="record-event"><time>${niceTime(o.time)}</time><span><b>${esc(o.label)}</b><br>${esc(o.text)}</span></div>`).join('')||'<div class="empty-record">No exam findings received.</div>'}<div class="report-divider"><span>EVENT LOG</span><span>${g.events.length} ENTRIES</span></div>${eventList(35)}<div class="file-close"><button onclick="finish('handoff')">CLOSE CASE / BEGIN DEBRIEF <span>↗</span></button><p>End the encounter and reveal the underlying pathology.</p></div>`}
 function setDiagnosis(value){if(g)g.workingDx=value}
 function queueCommand(kind,id,settings={}){
- if(!g||g.finished||g.paused||g.trap?.hold)return;
- const data=kind==='assess'?ASSESS:kind==='test'?TESTS:TREAT;
- const item=data.find(x=>x.id===id);if(!item)return;
- if(kind==='test'&&g.ordered[id]&&(!settings.repeat||g.time<g.ordered[id].ready)){testClick(id);return}
+ if(!g||g.finished||g.paused||g.trap?.hold||!['assess','test','treat'].includes(kind))return false;
+ const data=kind==='assess'?ASSESS:kind==='test'?TESTS:TREAT,item=data.find(x=>x.id===id);if(!item)return false;
+ const assignee=taskAssignee(kind,id);if(settings.assignee&&settings.assignee!==assignee)return false;
+ if(kind==='test'&&g.ordered[id]&&(!settings.repeat||g.time<g.ordered[id].ready)){testClick(id);return false}
  const count=g.actionCounts?.[id]||0;
- if(kind==='treat'&&g.performed.includes(id)&&(!item.repeat||count>=actionLimit(item))){toast('Already performed in this encounter.');return}
- if(kind==='treat'&&item.repeat&&count>0&&g.time-(g.lastActionAt?.[id]||0)<22){toast('Allow time for reassessment before repeating.');return}
- if(taskOf(kind,id)){toast('This order is already in the team queue.');return}
- if(g.queue.length>=3){toast('Three tasks are already queued. Review the current priorities.','bad');return}
- if(kind==='treat'&&item.iv&&!supportsAccess()&&!taskOf('treat','iv')&&!taskOf('treat','io')){toast('Vascular access must be established before this order.','bad');return}
+ if(kind==='treat'&&g.performed.includes(id)&&(!item.repeat||count>=actionLimit(item))){toast('Already performed in this encounter.');return false}
+ if(kind==='treat'&&item.repeat&&count>0&&g.time-(g.lastActionAt?.[id]||0)<22){toast('Allow time for reassessment before repeating.');return false}
+ if(taskOf(kind,id)){toast('This order is already assigned.');return false}
+ if(g.queue.filter(task=>task.assignee===assignee).length>=3){toast(teamRole(assignee).short+' already has three tasks queued. Review that clinician’s priorities.','bad');return false}
+ if(kind==='treat'&&item.iv&&!supportsAccess()&&!taskOf('treat','iv')&&!taskOf('treat','io')){toast('Vascular access must be established before this order.','bad');return false}
  const preset=['measured','standard','escalated'].includes(settings.preset)?settings.preset:'standard';
- const obj={uid:nextTaskId++,kind,id,assignee:taskAssignee(kind,id),label:item.label,duration:item.cost+(preset==='measured'?12:preset==='escalated'?-4:0),requested:g.time,status:'queued',preset,prompt:CLARIFICATIONS[kind+':'+id]||null};
- g.queue.push(obj);
- record('Assigned to '+teamRole(obj).short.toLowerCase()+': '+item.label+(preset!=='standard'?' ['+preset+']':''));
- addDialogue('YOU',teamRole(obj).short+', '+describeCommand(kind,item));
- if(g.activeTask)addDialogue(teamSpeaker(obj),'Order received: '+item.label+'. Queued after the current bedside task.');
- processTasks();render();
+ const task={uid:nextTaskId++,kind,id,assignee,label:item.label,duration:item.cost+(preset==='measured'?12:preset==='escalated'?-4:0),requested:g.time,status:'queued',preset,prompt:CLARIFICATIONS[kind+':'+id]||null};
+ g.queue.push(task);record('Assigned to '+teamRole(task).short.toLowerCase()+': '+item.label+(preset!=='standard'?' ['+preset+']':''));addDialogue('YOU',teamRole(task).short+', '+describeCommand(kind,item));
+ if(g.team.active[assignee])addDialogue(teamSpeaker(task),'Order received: '+item.label+'. Queued after my current task.');
+ processTasks();render();return true;
 }
 function describeCommand(kind,item){if(kind==='assess')return 'assess '+item.label.toLowerCase()+' and report the findings.';if(kind==='test')return 'obtain '+item.label.toLowerCase()+' and confirm collection.';return 'initiate '+item.label.toLowerCase()+' and report the response.'}
-function processTasks(){if(!g||g.finished||g.trap?.hold||g.activeTask||!g.queue.length)return;const task=g.queue.shift();g.activeTask=task;if(task.prompt){task.prompt={...task.prompt,choices:Math.random()<.5?task.prompt.choices.slice().reverse():task.prompt.choices.slice()};task.status='clarify';addDialogue(teamSpeaker(task),task.prompt.line);record(teamRole(task).short+' requested confirmation: '+task.label,'warn')}else beginExecution(task)}
-function beginExecution(task,delay=0){if(!g||g.finished)return;task.status='working';task.safetyHold=false;task.started=g.time;task.finishAt=g.time+Math.max(6,task.duration)+delay;addDialogue(teamSpeaker(task),'Confirmed. Starting '+task.label.toLowerCase()+'. I will report completion.');}
-function resolveChoice(i){if(!g||g.finished||g.paused||g.trap?.hold||g.activeTask?.status!=='clarify')return;
- const task=g.activeTask,choice=task.prompt.choices[i];if(!choice)return;
- const decision=choice[1];addDialogue('YOU',choice[0]);
+function processTasks(){
+ if(!g||g.finished||g.paused||g.trap?.hold)return;
+ for(const member of TEAM_ROLES){
+  if(g.team.active[member.id])continue;
+  const index=g.queue.findIndex(task=>task.assignee===member.id);if(index<0)continue;
+  const task=g.queue.splice(index,1)[0];g.team.active[member.id]=task;
+  if(task.prompt){task.prompt={...task.prompt,choices:Math.random()<.5?task.prompt.choices.slice().reverse():task.prompt.choices.slice()};task.status='clarify';addDialogue(teamSpeaker(task),task.prompt.line);record(teamRole(task).short+' requested confirmation: '+task.label,'warn')}
+  else beginExecution(task);
+ }
+ syncActiveTask();
+}
+function beginExecution(task,delay=0){if(!g||g.finished||g.paused||g.team.active[task.assignee]!==task)return false;task.status='working';task.safetyHold=false;task.started=g.time;task.finishAt=g.time+Math.max(6,task.duration)+delay;addDialogue(teamSpeaker(task),'Confirmed. Starting '+task.label.toLowerCase()+'. I will report completion.');syncActiveTask();return true}
+function resolveChoice(index,uid=null){
+ if(!g||g.finished||g.paused||g.trap?.hold)return false;
+ const task=clarificationTask(uid),choice=task?.prompt?.choices[index];if(!task||!choice)return false;
+ const decision=choice[1];addDialogue('YOU',teamRole(task).short+': '+choice[0]);
  if(decision===true){g.score+=5;beginExecution(task);record('Verified team order: '+task.label,'good')}
  else if(decision==='cautious'){g.score+=1;beginExecution(task,16);addDialogue(teamSpeaker(task),'Confirmed. Completing the additional check before proceeding.');record('Additional verification requested: '+task.label,'info')}
  else{g.team.communicationErrors++;g.score-=8;task.safetyHold=true;g.errors.push('Unsafe or unverified team order for '+task.label);addDialogue(teamSpeaker(task),'Safety concern. I am holding this order until the plan is corrected.');record('Team held unsafe order: '+task.label,'warn');toast('Order held. Review the safety check.','bad')}
- render();
+ syncActiveTask();render();return true;
 }
-function abortTask(){if(!g||g.finished||g.paused||g.trap?.hold||g.activeTask?.status!=='clarify')return;
- const task=g.activeTask;g.activeTask=null;
- addDialogue('YOU','Cancel that unstarted order.');addDialogue(teamSpeaker(task),'Confirmed. '+task.label+' has not been started.');record('Canceled unstarted team order: '+task.label,'info');
- advance(4);if(g&&!g.finished){processTasks();render()}}
-function cancelQueuedTask(uid){if(!g||g.finished||g.paused||g.trap?.hold)return;
- const index=g.queue.findIndex(t=>t.uid===uid);if(index<0)return;
- const [task]=g.queue.splice(index,1);addDialogue('YOU','Cancel the pending '+task.label.toLowerCase()+' order.');addDialogue(teamSpeaker(task),'Confirmed. Removed from the task queue.');record('Removed queued team order: '+task.label);render()}
-function repeatCommand(){if(!g||g.finished||g.paused||!g.activeTask)return;const task=g.activeTask;addDialogue('YOU',teamRole(task).short+', '+describeCommand(task.kind,{label:task.label}));addDialogue(teamSpeaker(task),task.status==='clarify'?'Read back received. The safety confirmation is still required.':'Read back confirmed. The assigned task is in progress.');record('Repeated team order: '+task.label);render()}
-function briefTeam(){if(!g||g.finished||g.paused||g.trap?.hold)return;if(g.time-g.team.lastBrief<22){toast('The team briefing is current.');return}g.team.lastBrief=g.time;addDialogue('YOU','Confirm roles, current task and the next priority.');addDialogue('TEAM',g.activeTask?teamRole().short+' owns '+g.activeTask.label.toLowerCase()+'. '+g.queue.length+' tasks are queued.':'Assessment, airway and treatment clinicians are ready. No tasks are queued.');record('Team roles and current priorities reviewed.');advance(6);if(g&&!g.finished)render()}
+function abortTask(uid=null){
+ if(!g||g.finished||g.paused||g.trap?.hold)return false;const task=clarificationTask(uid);if(!task)return false;
+ g.team.active[task.assignee]=null;task.status='canceled';task.canceledAt=g.time;
+ addDialogue('YOU','Cancel '+teamRole(task).short.toLowerCase()+'’s unstarted '+task.label.toLowerCase()+' order.');addDialogue(teamSpeaker(task),'Confirmed. '+task.label+' has not been started.');record('Canceled unstarted team order: '+task.label,'info');
+ syncActiveTask();processTasks();render();return true;
+}
+function cancelQueuedTask(uid){
+ if(!g||g.finished||g.paused||g.trap?.hold)return false;const index=g.queue.findIndex(task=>task.uid===Number(uid));if(index<0)return false;
+ const task=g.queue.splice(index,1)[0];task.status='canceled';task.canceledAt=g.time;addDialogue('YOU','Cancel the pending '+task.label.toLowerCase()+' order.');addDialogue(teamSpeaker(task),'Confirmed. Removed from my task queue.');record('Removed queued team order: '+task.label);render();return true;
+}
+function repeatCommand(uid=null){if(!g||g.finished||g.paused)return false;const task=uid===null?g.activeTask:taskByUid(uid);if(!task)return false;addDialogue('YOU',teamRole(task).short+', '+describeCommand(task.kind,{label:task.label}));addDialogue(teamSpeaker(task),task.status==='clarify'?'Read back received. The safety confirmation is still required.':'Read back confirmed. The assigned task is in progress.');record('Repeated team order: '+task.label);render();return true}
+function briefTeam(){if(!g||g.finished||g.paused||g.trap?.hold)return;if(g.time-g.team.lastBrief<22){toast('The team briefing is current.');return}g.team.lastBrief=g.time;addDialogue('YOU','Confirm individual assignments and next priorities.');for(const member of TEAM_ROLES){const state=clinicianState(member.id);addDialogue(member.short.toUpperCase(),state.active?'My current task is '+state.active.label.toLowerCase()+'. '+state.queue.length+' tasks are queued.':'Ready for an assignment.')}record('Individual clinician assignments reviewed.');advance(6);if(g&&!g.finished)render()}
 
 function applyAction(task){
  if(!g||g.finished||g.paused)return {executed:false,status:'deferred',reason:'The encounter is not active.'};
@@ -696,20 +733,16 @@ function applyAction(task){
  return {executed:true,status:'done'};
 }
 
-function completeTask(){
- if(!g||g.finished||g.paused||g.trap?.hold||g.activeTask?.status!=='working')return false;
- const task=g.activeTask,result=applyAction(task);
- if(result?.status==='deferred')return false;
- g.activeTask=null;
- if(result?.executed){
-  task.status='done';task.doneAt=g.time;g.completedTasks.push(task);
-  const member=g.team.members.find(member=>member.id===task.assignee);if(member)member.completed++;
- }else{
-  task.status=result?.status||'held';task.heldAt=g.time;task.holdReason=result?.reason||'The task could not be executed.';
-  (g.heldTasks||(g.heldTasks=[])).push(task);
- }
- if(!g.finished)processTasks();render();return !!result?.executed;
+function completeTask(uid=null,refresh=true){
+ if(!g||g.finished||g.paused||g.trap?.hold)return false;
+ const task=uid===null?g.activeTask:taskByUid(uid);if(!task||task.status!=='working')return false;
+ const result=applyAction(task);if(result?.status==='deferred')return false;
+ g.team.active[task.assignee]=null;
+ if(result?.executed){task.status='done';task.doneAt=g.time;g.completedTasks.push(task);const member=g.team.members.find(member=>member.id===task.assignee);if(member)member.completed++}
+ else{task.status=result?.status||'held';task.heldAt=g.time;task.holdReason=result?.reason||'The task could not be executed.';(g.heldTasks||(g.heldTasks=[])).push(task)}
+ if(!g.finished)processTasks();syncActiveTask();if(refresh)render();return !!result?.executed;
 }
+
 function checkReady(){if(!g)return false;let changed=false;for(const [id,o] of Object.entries(g.ordered)){if(!o.announced&&g.time>=o.ready){o.announced=true;const t=TESTS.find(x=>x.id===id);record(t.label+' RESULTED.','result');toast(t.label+' available in Results.','good');g.score+=2;changed=true}}for(const [id,o] of Object.entries(g.reports)){if(!o.announced&&g.time>=o.ready){o.announced=true;record('Radiology report transmitted.','result');toast('Formal imaging report available.','good');changed=true}}return changed}
 function checkEscalation(){if(!g||g.seenEscalation)return false;const s=ESCALATIONS[g.caseId];if(!s||g.time<s.time)return false;g.seenEscalation=true;if(goalDone(s.need))return false;Object.assign(g.exam,s.findings||{});Object.assign(g.labs,s.labs||{});g.lastClinicalEvent=s.message;g.lastClinicalEventAt=g.time;for(const [k,v] of Object.entries(s.effects)){if(k==='reserve')g.stability=clamp(g.stability+v,0,100);else if(k in g.vitals)g.vitals[k]+=v}addDialogue('ASSESSMENT','Patient change: '+s.message+' Reassessment is needed.');record(s.message,'bad');toast('Patient deterioration!','bad');changeTrapPressure(18,'Critical care delayed past escalation: '+s.need);return true}
 function physiologyDrift(sec,c){
@@ -726,7 +759,27 @@ function physiologyDrift(sec,c){
  if(c.id==='c4'&&g.time>=300)g.labs.troponin=.58;
 }
 
-function advance(sec){if(!Number.isFinite(sec)||sec<=0)return false;if(!g||g.finished||g.paused||g.trap?.hold)return false;const c=getCase();const fraction=criticalProgress(c);g.time+=sec;g.stability=clamp(g.stability-sec*c.decline*(1-fraction),0,100);physiologyDrift(sec,c);const escalated=checkEscalation(),arrived=checkReady();let changed=escalated||arrived;if(g.activeTask?.status==='working'&&g.time>=g.activeTask.finishAt){completeTask();changed=true}if(g.stability<24&&!g.alarmState){g.alarmState=true;record('Monitor alarm: rapidly deteriorating patient.','bad');addDialogue('ASSESSMENT','The patient is deteriorating. Reassess and update the treatment priorities.');changed=true}if(g.stability<=0){changeTrapPressure(160,'Patient collapsed before successful stabilization');if(!g.finished)finish('collapse');return true}return changed}
+function advance(sec){
+ if(!Number.isFinite(sec)||sec<=0||!g||g.finished||g.paused||g.trap?.hold)return false;
+ const until=g.time+sec;let changed=false;
+ while(g.time<until&&!g.finished){
+  const c=getCase(),events=[until];
+  for(const task of teamActiveTasks())if(task.status==='working')events.push(Math.max(g.time,task.finishAt));
+  for(const result of [...Object.values(g.ordered),...Object.values(g.reports)])if(!result.announced)events.push(Math.max(g.time,result.ready));
+  const escalation=ESCALATIONS[g.caseId];if(escalation&&!g.seenEscalation)events.push(Math.max(g.time,escalation.time));
+  const next=Math.min(...events),elapsed=Math.max(0,next-g.time),fraction=criticalProgress(c);
+  g.time=next;g.stability=clamp(g.stability-elapsed*c.decline*(1-fraction),0,100);physiologyDrift(elapsed,c);
+  changed=checkEscalation()||changed;changed=checkReady()||changed;
+  // Apply each completion at its own simulated timestamp so an earlier sample
+  // or intervention can satisfy the prerequisites of a later parallel task.
+  const due=teamActiveTasks().filter(task=>task.status==='working'&&task.finishAt<=g.time).sort((a,b)=>a.finishAt-b.finishAt||a.uid-b.uid);
+  for(const task of due){if(g.finished)break;completeTask(task.uid,false);changed=true}
+  if(g.stability<24&&!g.alarmState){g.alarmState=true;record('Monitor alarm: rapidly deteriorating patient.','bad');addDialogue('ASSESSMENT','The patient is deteriorating. Reassess and update the treatment priorities.');changed=true}
+  if(g.stability<=0){if(!g.finished)finish('collapse');return true}
+ }
+ return changed;
+}
+
 function tick(now){if(!g||g.paused||g.finished||g.trap?.hold){lastFrameTime=now;return}
  const elapsed=clamp((now-lastFrameTime)/1000,0,.18);lastFrameTime=now;if(elapsed<=0)return;
  const speed=g.mode==='rush'?2.2:.85;
@@ -751,8 +804,9 @@ function updateLiveReadouts(){if(!g||g.finished)return;window.PulseGame?.update(
  for(const source of vitalData()){const v=vitalDisplay(source.id);let value=$('vital-'+v.id);if(value&&value.textContent!==v.value)value.textContent=v.value;const unit=$('unit-'+v.id);if(unit&&unit.textContent!==v.unit)unit.textContent=v.unit;const tile=document.querySelector('[data-vital="'+v.id+'"]');if(tile){tile.classList.toggle('alert',v.status==='alert');tile.classList.toggle('warn',v.status==='warn');tile.classList.toggle('is-off',!g.monitorOn);tile.classList.toggle('is-on',g.monitorOn)}}
  el=$('status-label');if(el){el.textContent=statusText();el.style.color=statusColor()}
  el=$('reserve-fill');if(el){el.style.width=g.stability+'%';el.style.background=statusColor()}
- el=$('task-progress');if(el&&g.activeTask?.status==='working'){const t=g.activeTask;el.style.width=clamp((g.time-t.started)/(t.finishAt-t.started)*100,0,100)+'%'}
- el=$('task-remaining');if(el&&g.activeTask?.status==='working')el.textContent='Estimated '+niceTime(g.activeTask.finishAt-g.time)+' remaining'
+ document.querySelectorAll?.('[data-task-progress]').forEach(element=>{const task=taskByUid(element.dataset.taskProgress);if(task?.status==='working')element.style.width=clamp((g.time-task.started)/(task.finishAt-task.started)*100,0,100)+'%'});
+ document.querySelectorAll?.('[data-task-remaining]').forEach(element=>{const task=taskByUid(element.dataset.taskRemaining);if(task?.status==='working')element.textContent='EST. '+niceTime(task.finishAt-g.time)+' REMAINING'});
+
 }
 function togglePause(){if(!g||g.finished||g.trap?.hold)return;g.paused=!g.paused;lastFrameTime=performance.now();render()}
 function toggleAudio(){audioOn=!audioOn;if(audioOn){initAudio();beep()}render()}

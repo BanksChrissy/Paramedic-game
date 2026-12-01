@@ -1,34 +1,32 @@
-/* Pulse//Case — a small, navigable 2.5D treatment bay.
+/* Pulse//Case — a navigable 2.5D ambulance patient compartment.
  * The scene owns presentation and movement only. Clinical state stays in app.js. */
 (function () {
   'use strict';
-  const COLS = 14, ROWS = 10, HALF_W = 12, HALF_H = 6;
+  const COLS = 14, ROWS = 8, HALF_W = 12, HALF_H = 6;
   const PALETTE = window.PulsePixel?.palette || { ink: '#293d4c', paper: '#fff7e9', cream: '#ece9d7', mint: '#a8cbbb', mintLight: '#d7e7d0', mintDark: '#739787', teal: '#447f79', coral: '#d99488', blue: '#7da8c2', navy: '#3e627d', gold: '#dfbc70', floor: '#d6e2ce', floorLight: '#e4ead7', shadow: '#a7bdae', metal: '#b2c9c7', metalShade: '#7e9b9f' };
-  const STATIONS = [
-    { id: 'patient', title: 'Patient', hint: 'Assess your patient', x: 7.65, y: 5.5, approach: { x: 6, y: 6 }, width: 58, height: 41 },
-    { id: 'monitor', title: 'Monitor', hint: 'Open the bedside monitor', x: 4.7, y: 4.8, approach: { x: 4, y: 5 }, width: 24, height: 34 },
-    { id: 'equipment', title: 'Care', hint: 'Open tests and care', x: 11.5, y: 3.8, approach: { x: 11, y: 4 }, width: 30, height: 32 },
-    { id: 'team', title: 'Team', hint: 'Coordinate your clinical team', x: 10.5, y: 6.7, approach: { x: 9, y: 6 }, width: 24, height: 31 },
-    { id: 'handoff', title: 'Chart', hint: 'Prepare your patient handoff', x: 2.6, y: 3.8, approach: { x: 2, y: 4 }, width: 44, height: 33 }
-  ];
+  const ENTRY = { x: 2.5, y: 6.5 };
   const TEAM = [
-    { role: 'airway', x: 8.5, y: 2.7 },
-    { role: 'treatment', x: 10.5, y: 4.5 },
-    { role: 'assessment', x: 10.5, y: 6.7 }
+    { role: 'airway', title: 'Airway', x: 3.4, y: 4.1, approach: { x: 3, y: 5 } },
+    { role: 'assessment', title: 'Assessment', x: 7, y: 7.6, approach: { x: 7, y: 6 } },
+    { role: 'treatment', title: 'Treatment', x: 11.2, y: 2.6, approach: { x: 10, y: 2 } }
+  ];
+  const STATIONS = [
+    { id: 'patient', title: 'Patient', hint: 'Assess your patient', x: 8.1, y: 4.4, approach: { x: 6, y: 5 }, width: 58, height: 48 },
+    { id: 'monitor', title: 'Monitor', hint: 'Open the mounted patient monitor', x: 5.5, y: .65, z: 16, approach: { x: 5, y: 1 }, width: 24, height: 24 },
+    { id: 'equipment', title: 'Care', hint: 'Open the secured treatment supplies', x: 12.8, y: 1.1, approach: { x: 12, y: 2 }, width: 28, height: 33 },
+    { id: 'handoff', title: 'Chart', hint: 'Prepare your patient handoff', x: 2, y: .8, z: 16, approach: { x: 2, y: 1 }, width: 24, height: 18 },
+    ...TEAM.map(m => ({ id: m.role, title: m.title, hint: 'Assign work to the ' + m.role + ' clinician', x: m.x, y: m.y, approach: m.approach, width: 34, height: 38, direct: true }))
   ];
   const BLOCKS = new Set();
   function blockRect(x, y, w, h) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) BLOCKS.add(i + ',' + j); }
-  blockRect(6, 4, 3, 2); // Standard patient bed.
-  blockRect(4, 4, 1, 1); // Bedside monitor.
-  blockRect(11, 3, 1, 1); // Treatment cart.
-  blockRect(8, 2, 1, 1); // Airway clinician.
-  blockRect(10, 4, 1, 1); // Treatment clinician.
-  blockRect(10, 6, 1, 1); // Assessment clinician.
-  blockRect(1, 2, 3, 2); // Chart workstation.
-  blockRect(8, 0, 5, 1); // Rear cabinets.
-  blockRect(2, 0, 3, 1); // Handwashing counter.
-  blockRect(12, 1, 1, 1); // Corner plant.
-  blockRect(0, 8, 1, 1); // Entry plant.
+  blockRect(7, 3, 3, 2); // Secured stretcher.
+  blockRect(0, 0, 14, 1); // Side-wall base cabinetry and equipment mounts.
+  blockRect(9, 1, 5, 1); // Supply worktop along the forward side wall.
+  blockRect(9, 7, 5, 1); // Attendant bench against the open-side cutaway.
+  blockRect(1, 2, 1, 1); // Secured oxygen cylinder bracket.
+  blockRect(3, 4, 1, 1); // Airway clinician at the head end.
+  blockRect(7, 7, 1, 1); // Assessment clinician alongside the stretcher.
+  blockRect(11, 2, 1, 1); // Treatment clinician at the supply side.
 
   let live = null, saved = null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -92,7 +90,7 @@
   function inform(force) {
     if (!live) return;
     const nearby = nearestStation(), destination = STATIONS.find(s => s.id === live.state.pending);
-    const text = live.options.paused ? (document.querySelector('.game-drawer') ? 'Close the panel to move' : 'Case paused') : destination ? 'Walking to ' + destination.title.toLowerCase() + '…' : nearby ? nearby.hint : 'Tap the floor to walk. Tap a station to interact.';
+    const text = live.options.paused ? (document.querySelector('.game-drawer') ? 'Close the panel to move' : 'Case paused') : destination ? 'Walking to ' + destination.title.toLowerCase() + '…' : nearby ? nearby.hint : 'Tap a clinician to assign work. Tap the floor to move.';
     const id = nearby?.id || null;
     if (force || text !== live.lastHint || id !== live.lastNear) {
       live.lastHint = text; live.lastNear = id;
@@ -122,8 +120,8 @@
     if (blockedInput()) return false;
     const station = id ? STATIONS.find(s => s.id === id) : nearestStation();
     if (!station) { inform(true); return false; }
-    if (!id || Math.hypot(live.state.player.x - station.approach.x - .5, live.state.player.y - station.approach.y - .5) <= .72) {
-      live.state.path = []; live.state.pending = null; live.state.destination = null;
+    if (station.direct || !id || Math.hypot(live.state.player.x - station.approach.x - .5, live.state.player.y - station.approach.y - .5) <= .72) {
+      live.state.path = []; live.state.pending = null; live.state.destination = null; live.state.walking = false; stopMovement();
       if (typeof live.options.onInteract === 'function') live.options.onInteract(station.id);
       return true;
     }
@@ -218,37 +216,50 @@
   function prop(ctx, name, x, y, options = {}) { window.PulsePixel?.drawProp(ctx, name, Math.round(x), Math.round(y), options); }
   function person(ctx, role, x, y, options = {}) { window.PulsePixel?.drawPerson(ctx, Math.round(x), Math.round(y), { role, ...options }); }
   function drawWalls(ctx) {
-    const h = 43;
-    poly(ctx, [point(0, 0), point(COLS, 0), point(COLS, 0, h), point(0, 0, h)], PALETTE.mint, PALETTE.ink);
-    poly(ctx, [point(0, 0), point(0, ROWS), point(0, ROWS, h), point(0, 0, h)], PALETTE.mintLight, PALETTE.ink);
-    poly(ctx, [point(0, 0, h), point(COLS, 0, h), point(COLS, -.17, h + 3), point(-.17, -.17, h + 3), point(-.17, ROWS, h + 3), point(0, ROWS, h)], PALETTE.paper, PALETTE.ink);
-    // A normal clinical-room door, handwashing area and rear observation window.
-    poly(ctx, [point(0, 1.1), point(0, 3.4), point(0, 3.4, 36), point(0, 1.1, 36)], PALETTE.mint, PALETTE.ink);
-    poly(ctx, [point(0, 1.4, 31), point(0, 2.6, 31), point(0, 2.6, 20), point(0, 1.4, 20)], PALETTE.paper, PALETTE.mintDark);
-    const handle = point(0, 3.05, 17); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(handle.x), Math.round(handle.y), 3, 1);
-    poly(ctx, [point(1.2, 0, 36), point(4.5, 0, 36), point(4.5, 0, 15), point(1.2, 0, 15)], PALETTE.metalShade, PALETTE.ink);
-    poly(ctx, [point(1.35, 0, 34), point(4.35, 0, 34), point(4.35, 0, 17), point(1.35, 0, 17)], PALETTE.metal);
-    line(ctx, point(2.8, 0, 35), point(2.8, 0, 16), PALETTE.paper);
-    line(ctx, point(1.3, 0, 26), point(4.4, 0, 26), PALETTE.paper);
-    // Service rail is equipment, not an indication of connected treatment.
-    poly(ctx, [point(5.5, 0, 29), point(9.5, 0, 29), point(9.5, 0, 18), point(5.5, 0, 18)], PALETTE.paper, PALETTE.mintDark);
-    for (const [x, color] of [[6.2, PALETTE.teal], [7.5, PALETTE.coral], [8.8, PALETTE.blue]]) { const p = point(x, 0, 23); ctx.fillStyle = color; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
-    const clock = point(0, 6.3, 31);
-    ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(clock.x) - 6, Math.round(clock.y) - 6, 13, 13);
-    ctx.fillStyle = PALETTE.paper; ctx.fillRect(Math.round(clock.x) - 5, Math.round(clock.y) - 5, 11, 11);
-    ctx.fillStyle = PALETTE.mintDark; ctx.fillRect(Math.round(clock.x), Math.round(clock.y) - 3, 1, 4); ctx.fillRect(Math.round(clock.x), Math.round(clock.y), 4, 1);
+    const h = 51;
+    // Rear double doors and a long ambulance-side wall form the cutaway cabin.
+    poly(ctx, [point(0, 0), point(COLS, 0), point(COLS, 0, h), point(0, 0, h)], PALETTE.mintLight, PALETTE.ink);
+    poly(ctx, [point(0, 0), point(0, ROWS), point(0, ROWS, h), point(0, 0, h)], PALETTE.cream, PALETTE.ink);
+    poly(ctx, [point(0, 0, h), point(COLS, 0, h), point(COLS, -.2, h + 3), point(-.2, -.2, h + 3), point(-.2, ROWS, h + 3), point(0, ROWS, h)], PALETTE.paper, PALETTE.ink);
+    for (const [a, b] of [[.65, 3.8], [4.2, 7.35]]) {
+      poly(ctx, [point(0, a, 2), point(0, b, 2), point(0, b, 46), point(0, a, 46)], PALETTE.paper, PALETTE.metalShade);
+      poly(ctx, [point(0, a + .35, 40), point(0, b - .35, 40), point(0, b - .35, 24), point(0, a + .35, 24)], PALETTE.ink, PALETTE.ink);
+      poly(ctx, [point(0, a + .45, 38), point(0, b - .45, 38), point(0, b - .45, 26), point(0, a + .45, 26)], PALETTE.blue, PALETTE.metalShade);
+      line(ctx, point(0, a + .55, 35), point(0, b - .65, 31), PALETTE.metal);
+      line(ctx, point(.03, a + .25, 14), point(.03, b - .25, 14), PALETTE.metalShade);
+    }
+    line(ctx, point(.02, 4, 3), point(.02, 4, 47), PALETTE.ink);
+    for (const y of [3.4, 4.6]) { const q = point(.06, y, 18); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(q.x), Math.round(q.y) - 3, 2, 7); ctx.fillStyle = PALETTE.gold; ctx.fillRect(Math.round(q.x), Math.round(q.y) - 2, 1, 5); }
+    // Flush overhead cabinets; each latch and supply window shares the pixel grid.
+    for (let x = 1.3; x < 13; x += 2.15) {
+      poly(ctx, [point(x, 0, 47), point(x + 1.95, 0, 47), point(x + 1.95, 0, 31), point(x, 0, 31)], PALETTE.paper, PALETTE.ink);
+      poly(ctx, [point(x + .15, 0, 44), point(x + 1.8, 0, 44), point(x + 1.8, 0, 35), point(x + .15, 0, 35)], PALETTE.metal, PALETTE.metalShade);
+      const latch = point(x + 1.6, .02, 33); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(latch.x), Math.round(latch.y), 2, 1);
+      for (const dx of [.4, .9, 1.35]) { const supply = point(x + dx, .02, 38); ctx.fillStyle = dx === .9 ? PALETTE.coral : PALETTE.paper; ctx.fillRect(Math.round(supply.x), Math.round(supply.y) - 2, 3, 4); }
+    }
+    // A long ceiling light and a separate grab rail identify a vehicle interior.
+    line(ctx, point(1, .25, 52), point(12.8, .25, 52), PALETTE.metalShade);
+    line(ctx, point(1, .25, 51), point(12.8, .25, 51), PALETTE.paper);
+    line(ctx, point(2.2, .55, 27), point(8.4, .55, 27), PALETTE.gold);
+    for (const x of [2.2, 5.3, 8.4]) line(ctx, point(x, .55, 27), point(x, 0, 28), PALETTE.ink);
+    // Outlet panel is equipment only; it conveys no connected therapy.
+    poly(ctx, [point(6.8, .03, 23), point(8.6, .03, 23), point(8.6, .03, 15), point(6.8, .03, 15)], PALETTE.paper, PALETTE.metalShade);
+    for (const [x, color] of [[7.2, PALETTE.teal], [8, PALETTE.coral]]) { const q = point(x, .04, 19); ctx.fillStyle = color; ctx.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, 3, 3); }
   }
   function drawFloor(ctx) {
-    poly(ctx, [point(0, ROWS), point(COLS, ROWS), point(COLS, 0), point(COLS, 0, -6), point(COLS, ROWS, -6), point(0, ROWS, -6)], PALETTE.mintDark, PALETTE.ink);
-    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) surface(ctx, x, y, 1, 1, 0, (x + y) % 2 ? PALETTE.floor : PALETTE.floorLight, PALETTE.mint);
-    surface(ctx, 0, 0, COLS, .12, 3, PALETTE.mintDark); surface(ctx, 0, 0, .12, ROWS, 3, PALETTE.mint);
-    surface(ctx, 5.7, 3.1, 5.7, 4.4, .2, PALETTE.floor, PALETTE.mintDark);
-    for (let y = 3; y < 7; y++) for (let x = 6; x < 11; x++) surface(ctx, x, y + .1, .95, .9, .4, (x + y) % 2 ? PALETTE.floorLight : PALETTE.floor, PALETTE.mint);
-    surface(ctx, 5.5, 8.5, 2.2, .9, 1, PALETTE.mintDark, PALETTE.teal);
-    for (let x = 5.7; x < 7.5; x += .3) surface(ctx, x, 8.65, .08, .6, 2, PALETTE.mint);
+    // Ribbed nonslip cabin floor and cot loading track, with no room tiles.
+    poly(ctx, [point(0, ROWS), point(COLS, ROWS), point(COLS, 0), point(COLS, 0, -7), point(COLS, ROWS, -7), point(0, ROWS, -7)], PALETTE.paper, PALETTE.ink);
+    surface(ctx, 0, 0, COLS, ROWS, 0, PALETTE.metal, PALETTE.ink);
+    for (let x = .4; x < COLS; x += .55) line(ctx, point(x, .2), point(x, ROWS - .2), PALETTE.shadow);
+    surface(ctx, 0, 0, COLS, .15, 3, PALETTE.metalShade); surface(ctx, 0, 0, .15, ROWS, 3, PALETTE.metalShade);
+    for (const y of [3.2, 4.85]) { surface(ctx, .3, y, 10.8, .13, 1, PALETTE.metalShade); surface(ctx, .3, y + .05, 10.8, .05, 2, PALETTE.paper); }
+    // The rear threshold and short open-side sill make the body cutaway explicit.
+    surface(ctx, .1, .3, .4, ROWS - .6, 2, PALETTE.ink, PALETTE.ink);
+    for (let y = .5; y < ROWS - .5; y += .5) surface(ctx, .12, y, .35, .22, 3, PALETTE.gold);
+    surface(ctx, 0, ROWS - .12, COLS, .12, 3, PALETTE.paper, PALETTE.metalShade);
   }
   const FONT = {
-    A:['010','101','111','101','101'], C:['011','100','100','100','011'], E:['111','100','110','100','111'], H:['101','101','111','101','101'], I:['111','010','010','010','111'], M:['10001','11011','10101','10001','10001'], N:['1001','1101','1011','1001','1001'], O:['010','101','101','101','010'], P:['110','101','110','100','100'], R:['110','101','110','101','101'], T:['111','010','010','010','010'], U:['101','101','101','101','111']
+    A:['010','101','111','101','101'], S:['011','100','010','001','110'], W:['10001','10001','10101','11011','10001'], Y:['101','101','010','010','010'], C:['011','100','100','100','011'], E:['111','100','110','100','111'], H:['101','101','111','101','101'], I:['111','010','010','010','111'], M:['10001','11011','10101','10001','10001'], N:['1001','1101','1011','1001','1001'], O:['010','101','101','101','010'], P:['110','101','110','100','100'], R:['110','101','110','101','101'], T:['111','010','010','010','010'], U:['101','101','101','101','111']
   };
   function pixelText(ctx, text, x, y, color) {
     ctx.fillStyle = color;
@@ -264,7 +275,7 @@
     if (active) { ctx.fillStyle = PALETTE.mintDark; ctx.fillRect(left + w - 10, top + 2, 8, 7); pixelText(ctx, 'E', left + w - 8, top + 3, PALETTE.paper); }
     return { x: left, y: top, w, h };
   }
-  const FRAME = { width: 336, height: 216, ox: 142, oy: 58 };
+  const FRAME = { width: 312, height: 208, ox: 110, oy: 58 };
   function makeSurface() {
     let canvas;
     if (typeof OffscreenCanvas === 'function') canvas = new OffscreenCanvas(FRAME.width, FRAME.height);
@@ -278,26 +289,29 @@
     ctx.save(); ctx.translate(FRAME.ox, FRAME.oy); ctx.imageSmoothingEnabled = false;
     poly(ctx, [point(-.15, ROWS + .2, -9), point(COLS + .2, ROWS + .2, -9), point(COLS + .2, -.15, -9), point(-.15, -.15, -9)], PALETTE.shadow);
     drawWalls(ctx); drawFloor(ctx);
+    const working = workingRoles();
     const objects = [
-      { depth: 7, draw: () => { for (let x = 2; x < 5; x++) box(ctx, x, .12, .95, .8, 15, PALETTE.paper, PALETTE.mintDark, PALETTE.mintLight); const sink = point(3.4, .55, 16); ctx.fillStyle = PALETTE.metalShade; ctx.fillRect(Math.round(sink.x) - 4, Math.round(sink.y) - 2, 8, 4); ctx.fillStyle = PALETTE.paper; ctx.fillRect(Math.round(sink.x) - 3, Math.round(sink.y) - 1, 6, 2); line(ctx, point(3.4, .4, 18), point(3.4, .4, 23), PALETTE.ink); line(ctx, point(3.4, .4, 23), point(3.7, .4, 23), PALETTE.ink); } },
-      { depth: 11, draw: () => { for (let x = 8; x < 13; x++) { box(ctx, x, .1, .95, .8, 17, PALETTE.paper, PALETTE.mintDark, PALETTE.mintLight); const handle = point(x + .5, .95, 9); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(handle.x) - 1, Math.round(handle.y), 3, 1); } } },
-      ...[{ x: 12.5, y: 1.7 }, { x: .55, y: 8.7 }].map(s => ({ depth: s.x + s.y, draw: () => { const p = point(s.x, s.y); shadow(ctx, p.x, p.y, 15); prop(ctx, 'plant', p.x, p.y); } })),
-      ...STATIONS.filter(s => s.id !== 'team').map(s => ({ depth: s.x + s.y, draw: () => {
-        const p = point(s.x, s.y); shadow(ctx, p.x, p.y, s.id === 'patient' ? 53 : s.id === 'handoff' ? 42 : 22);
-        if (nearestStation()?.id === s.id) surface(ctx, s.x - .55, s.y - .55, 1.1, 1.1, 1, PALETTE.cream, PALETTE.gold);
-        if (s.id === 'patient') window.PulsePixel?.drawPatient(ctx, Math.round(p.x), Math.round(p.y), { variant: ['adult', 'child', 'infant'].includes(live.options.patientVariant) ? live.options.patientVariant : 'adult' });
-        else prop(ctx, s.id === 'equipment' ? 'cart' : s.id === 'handoff' ? 'desk' : 'monitor', p.x, p.y, { live: !!live.options.monitorOn });
-        if (s.id === 'handoff') { ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(p.x) - 12, Math.round(p.y) - 19, 7, 7); ctx.fillStyle = PALETTE.paper; ctx.fillRect(Math.round(p.x) - 11, Math.round(p.y) - 18, 5, 5); ctx.fillStyle = PALETTE.mintDark; ctx.fillRect(Math.round(p.x) - 10, Math.round(p.y) - 17, 3, 1); }
+      { depth: 3, draw: () => { for (let x = 1; x < 4; x++) { box(ctx, x, .12, .95, .75, 13, PALETTE.paper, PALETTE.metalShade, PALETTE.metal); const q = point(x + .5, .9, 7); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(q.x), Math.round(q.y), 3, 1); } } },
+      { depth: 4.4, draw: () => { const q = point(1.5, 2.6); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(q.x) - 4, Math.round(q.y) - 25, 9, 25); ctx.fillStyle = PALETTE.mint; ctx.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 23, 7, 21); ctx.fillStyle = PALETTE.metalShade; ctx.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 12, 7, 3); ctx.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 4, 7, 2); ctx.fillStyle = PALETTE.gold; ctx.fillRect(Math.round(q.x) - 2, Math.round(q.y) - 27, 5, 3); } },
+      { depth: 13.1, draw: () => { for (let x = 9; x < 14; x++) { box(ctx, x, .12, .95, 1.3, 15, PALETTE.paper, PALETTE.metalShade, PALETTE.metal); const q = point(x + .5, 1.5, 8); ctx.fillStyle = PALETTE.ink; ctx.fillRect(Math.round(q.x) - 1, Math.round(q.y), 3, 1); } } },
+      { depth: 20, draw: () => { box(ctx, 9, 7.05, 4.85, .85, 10, PALETTE.navy, PALETTE.metalShade, PALETTE.metal); for (let x = 9.15; x < 13.5; x += 1.2) { surface(ctx, x, 7.1, 1.05, .7, 11, PALETTE.blue, PALETTE.ink); const q = point(x + .5, 7.83, 10); ctx.fillStyle = PALETTE.gold; ctx.fillRect(Math.round(q.x), Math.round(q.y), 2, 3); } } },
+      ...STATIONS.filter(s => !s.direct).map(s => ({ depth: s.x + s.y, draw: () => {
+        const q = point(s.x, s.y, s.z || 0);
+        if (!s.z) shadow(ctx, q.x, q.y, s.id === 'patient' ? 53 : 22);
+        if (nearestStation()?.id === s.id && !s.z) surface(ctx, s.x - .55, s.y - .55, 1.1, 1.1, 1, PALETTE.cream, PALETTE.gold);
+        if (s.id === 'patient') window.PulsePixel?.drawPatient(ctx, Math.round(q.x), Math.round(q.y), { variant: ['adult', 'child', 'infant'].includes(live.options.patientVariant) ? live.options.patientVariant : 'adult', stretcher: true });
+        else prop(ctx, s.id === 'equipment' ? 'cart' : s.id === 'handoff' ? 'tablet' : 'mounted-monitor', q.x, q.y, { live: !!live.options.monitorOn });
       } })),
       ...TEAM.map(member => ({ depth: member.x + member.y, draw: () => {
-        const p = point(member.x, member.y); shadow(ctx, p.x, p.y, 16);
-        if (live.options.teamTaskRole === member.role) { ctx.fillStyle = PALETTE.gold; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 34, 5, 3); }
-        person(ctx, member.role, p.x, p.y);
+        const q = point(member.x, member.y), busy = working.has(member.role), frame = Math.floor(live.state.animation * 3) % 2;
+        shadow(ctx, q.x, q.y, 16);
+        if (busy) { ctx.fillStyle = PALETTE.gold; ctx.fillRect(Math.round(q.x) - 5, Math.round(q.y) - 36, 3, 2); ctx.fillRect(Math.round(q.x), Math.round(q.y) - 36, 3, 2); if (frame) ctx.fillRect(Math.round(q.x) + 5, Math.round(q.y) - 36, 3, 2); }
+        person(ctx, member.role, q.x, q.y, { working: busy, frame });
       } })),
       { depth: live.state.player.x + live.state.player.y, draw: () => {
-        const p = point(live.state.player.x, live.state.player.y); shadow(ctx, p.x, p.y, 16);
-        person(ctx, 'lead', p.x, p.y, { back: live.state.facingBack, walking: live.state.walking, frame: Math.floor(live.state.animation * 9) % 2 });
-        poly(ctx, [{ x: p.x - 3, y: p.y - 34 }, { x: p.x + 3, y: p.y - 34 }, { x: p.x, y: p.y - 31 }], PALETTE.paper, PALETTE.mintDark);
+        const q = point(live.state.player.x, live.state.player.y); shadow(ctx, q.x, q.y, 16);
+        person(ctx, 'lead', q.x, q.y, { back: live.state.facingBack, walking: live.state.walking, frame: Math.floor(live.state.animation * 9) % 2 });
+        poly(ctx, [{ x: q.x - 3, y: q.y - 34 }, { x: q.x + 3, y: q.y - 34 }, { x: q.x, y: q.y - 31 }], PALETTE.paper, PALETTE.mintDark);
       } }
     ];
     if (live.state.destination) {
@@ -308,12 +322,19 @@
     objects.sort((a, b) => a.depth - b.depth).forEach(o => o.draw());
     live.hits = [];
     const nearby = nearestStation();
-    for (const s of STATIONS) {
-      const p = point(s.x, s.y), active = nearby?.id === s.id;
-      if (active || live.hoveredStation === s.id) { const dx = s.id === 'patient' ? -17 : s.id === 'monitor' ? -24 : s.id === 'handoff' ? -20 : 0; const dy = s.id === 'patient' ? 13 : s.id === 'monitor' ? 9 : 6; live.hits.push({ ...label(ctx, p.x + dx, p.y + dy, s.title, active), id: s.id }); }
-      live.hits.push({ x: p.x - s.width / 2, y: p.y - s.height, w: s.width, h: s.height + 3, id: s.id });
+    for (const s of STATIONS.filter(s => !s.direct)) {
+      const q = point(s.x, s.y, s.z || 0), active = nearby?.id === s.id;
+      if (active || live.hoveredStation === s.id) { const dx = s.id === 'patient' ? 0 : s.id === 'monitor' ? 0 : 0; const dy = s.id === 'patient' ? 7 : 5; live.hits.push({ ...label(ctx, q.x + dx, q.y + dy, s.title, active), id: s.id }); }
+      live.hits.push({ x: q.x - s.width / 2, y: q.y - s.height, w: s.width, h: s.height + 3, id: s.id });
     }
-    for (const m of TEAM) { const p = point(m.x, m.y); live.hits.push({ x: p.x - 10, y: p.y - 31, w: 20, h: 31, id: 'team' }); }
+    // Role hit targets are distinct and have priority over all furnishing targets.
+    // Each expands the exact 20×31 sprite to34×38native pixels without covering
+    // the patient or mounted monitor. Tapping never queues a walking route.
+    for (const s of STATIONS.filter(s => s.direct)) {
+      const q = point(s.x, s.y), active = nearby?.id === s.id;
+      if (active || live.hoveredStation === s.id) live.hits.push({ ...label(ctx, q.x, q.y + 7, s.title, active), id: s.id });
+      live.hits.push({ x: q.x - s.width / 2, y: q.y - s.height, w: s.width, h: s.height + 3, id: s.id });
+    }
     ctx.restore();
   }
   function draw(ctx, width, height) {
@@ -350,12 +371,12 @@
     if (!canvas || typeof canvas.getContext !== 'function') return false;
     const ctx = canvas.getContext('2d'); if (!ctx) return false;
     const caseKey = String(options.caseKey || 'preview');
-    const state = saved && saved.caseKey === caseKey ? saved : { caseKey, player: { x: 6.5, y: 8.5 }, path: [], pending: null, destination: null, manual: { x: 0, y: 0 }, facingBack: true, walking: false, animation: 0 };
+    const state = saved && saved.caseKey === caseKey ? saved : { caseKey, player: { ...ENTRY }, path: [], pending: null, destination: null, manual: { x: 0, y: 0 }, facingBack: true, walking: false, animation: 0 };
     live = { canvas, ctx, options, state, listeners: [], keys: new Set(), width: 0, height: 0, view: null, surface: makeSurface(), hits: [], lastHint: null, lastNear: null, lastFrame: null, raf: null };
     const mounted = live;
     const listen = (target, name, fn, settings) => { target.addEventListener(name, fn, settings); mounted.listeners.push([target, name, fn, settings]); };
     canvas.style.touchAction = 'none'; canvas.style.imageRendering = 'pixelated';
-    if (!canvas.getAttribute('aria-label')) canvas.setAttribute('aria-label', 'Standard patient room with a clinical team. Tap a station to walk there, or use arrow keys and E to interact.');
+    if (!canvas.getAttribute('aria-label')) canvas.setAttribute('aria-label', 'Ambulance patient compartment. Tap the assessment, airway or treatment clinician to assign work. Tap the floor to walk, or use arrow keys and E.');
     if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0');
     listen(canvas, 'pointerdown', e => {
       if (blockedInput() || !live.view) return;
@@ -399,15 +420,16 @@
     if (typeof options.onReady === 'function') options.onReady();
     return true;
   }
+  function workingRoles() { const roles = Array.isArray(live?.options.teamTaskRoles) ? live.options.teamTaskRoles : [live?.options.teamTaskRole]; return new Set(roles.filter(role => TEAM.some(member => member.role === role))); }
   function updateOptions(options = {}) { if (!live) return false; live.options = { ...live.options, ...options }; if (options.paused) stopMovement(); inform(false); return true; }
   function inspect() {
     const state = live?.state || saved;
-    return { mounted: !!live, caseKey: state?.caseKey || null, player: state ? { ...state.player } : null, walking: !!state?.walking, path: state ? state.path.map(p => ({ ...p })) : [], destination: state?.destination ? { ...state.destination } : null, pending: state?.pending || null, nearest: nearestStation()?.id || null, art: 'shared-pixel-grid', scene: 'patient-room', patientVariant: live?.options.patientVariant || 'adult', team: TEAM.map(m => ({ ...m })), stations: STATIONS.map(s => ({ id: s.id, title: s.title, approach: { ...s.approach } })) };
+    return { mounted: !!live, caseKey: state?.caseKey || null, player: state ? { ...state.player } : null, walking: !!state?.walking, path: state ? state.path.map(p => ({ ...p })) : [], destination: state?.destination ? { ...state.destination } : null, pending: state?.pending || null, nearest: nearestStation()?.id || null, art: 'shared-pixel-grid', scene: 'ambulance-interior', patientVariant: live?.options.patientVariant || 'adult', team: TEAM.map(m => ({ ...m, working: workingRoles().has(m.role) })), view: live?.view ? { ...live.view } : null, hits: live ? live.hits.map(hit => ({ ...hit })) : [], stations: STATIONS.map(s => ({ id: s.id, title: s.title, direct: !!s.direct, approach: { ...s.approach } })) };
   }
   window.PulseWorld = {
     mount, unmount, interact, moveDirection, stopMovement, updateOptions,
     nearest: () => { const station = nearestStation(); return station ? { id: station.id, title: station.title, hint: station.hint } : null; },
     inspect,
-    __test: { COLS, ROWS, point, unproject, walkable, clearPoint, closestWalkable, pathfind, stations: STATIONS.map(s => ({ id: s.id, approach: { ...s.approach } })) }
+    __test: { COLS, ROWS, ENTRY, FRAME, point, unproject, walkable, clearPoint, closestWalkable, pathfind, stations: STATIONS.map(s => ({ ...s, approach: { ...s.approach } })) }
   };
 })();

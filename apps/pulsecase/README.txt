@@ -1,3 +1,33 @@
+PULSE//CASE V16 — INDIVIDUAL CLINICIANS IN THE AMBULANCE
+
+SELECT A CLINICIAN
+Tap the assessment, airway or treatment clinician in the patient compartment to
+open that person's task menu immediately. The three role buttons provide the
+same access by touch or keyboard. Each menu shows only its assigned catalog,
+with categories and search, current work, pending orders and completed work.
+Selecting a medication still opens the order composer before transmission.
+
+INDIVIDUAL WORK
+Each clinician can work on one task at a time while the other clinicians work
+on their own tasks. Each role keeps its own waiting order. A safety confirmation
+belongs to its exact task and clinician; it does not stop the other roles.
+Held and canceled orders do not count as delivered care. Pause freezes all work.
+Clinical effects, prerequisites, scenario objectives and debrief rules are retained.
+
+STANDARD AMBULANCE INTERIOR
+Every patient encounter uses the same pixel-art ambulance patient compartment:
+a stretcher, head-end airway position, side workspaces, monitor, supply storage,
+bench seating and rear doors. Individual clinicians share the existing uniform
+colors and pixel proportions. Dispatch remains a separate, untimed team briefing
+before entering the ambulance. The full 226-encounter bank remains available.
+
+VERIFICATION
+Run node --test tests/*.test.cjs. All 89 checks pass, covering individual task menus,
+role ownership, independent work, confirmations, prerequisites, held orders,
+pause/replay, scene hit targets and navigation, plus the existing case bank.
+
+Previous release notes follow.
+
 PULSE//CASE V15 — CLINICAL TEAM AND STANDARD PATIENT ROOM
 
 TEAM CARE

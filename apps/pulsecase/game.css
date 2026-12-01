@@ -228,3 +228,73 @@ body.case-active .modal .btn{min-height:44px;font-size:14px}
 .team-member small{display:block;font-size:12px;line-height:1.5;color:#9bb6aa;margin-top:5px}.world-relay{width:312px}.world-relay b{font-size:13px}
 @media(max-width:1000px){.world-relay{width:260px}}
 @media(max-width:700px){.world-relay{width:auto}.world-relay>.game-sprite-icon{width:32px;height:32px}}
+
+/* Individual clinician controls share the scene's uniform colors. */
+.game-clinician-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:6px 18px;background:#f4f2e5;border-bottom:1px solid #b8c8b4;flex-shrink:0;z-index:4}
+.game-clinician-button{--role-color:#79a995;display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;align-content:center;column-gap:8px;row-gap:0;min-width:0;min-height:48px;padding:4px 12px;text-align:left;border:1px solid #b8c8b4;border-left:4px solid var(--role-color);border-radius:3px;background:#fffaf0;color:#334f47;box-shadow:1px 2px 0 #b8c6b033}
+.game-clinician-button[data-role="airway"],.clinician-panel[data-role="airway"]{--role-color:#7da8c2}
+.game-clinician-button[data-role="treatment"],.clinician-panel[data-role="treatment"]{--role-color:#d99488}
+.game-clinician-button:hover{background:#e9f0e2;border-color:#769c88}
+.game-clinician-button.is-selected{background:#dceadd;border-color:#527f6a;box-shadow:inset 0 0 0 1px #527f6a}
+.game-clinician-button.is-working .clinician-strip-state{color:#357956}
+.game-clinician-button.needs-reply{background:#fff0ce;border-color:#be9558}
+.game-clinician-button.needs-reply .clinician-strip-state{color:#8e5b28;font-weight:800}
+.game-clinician-button .game-sprite-icon{width:32px;height:32px;flex-shrink:0;grid-column:1;grid-row:1/3}
+.game-clinician-button .clinician-strip-name{grid-column:2;grid-row:1}
+.game-clinician-button .clinician-strip-state{grid-column:2;grid-row:2}
+.game-clinician-button>span:not(.game-sprite-icon){min-width:0}
+.clinician-strip-name{display:block;font-size:13px;font-weight:800;line-height:1.25}
+.clinician-strip-state{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b8072;font-size:11px;line-height:1.5}
+.team-member[type="button"]{cursor:pointer;text-align:left;transition:background .15s}
+.team-member[type="button"]:hover{background:#33564f;border-color:#a6ccba}
+.team-member[type="button"]:focus-visible{outline:3px solid #dfbc70;outline-offset:2px}
+.clinician-panel{--role-color:#79a995;min-width:0;background:#142731}
+.clinician-header{display:flex;align-items:center;gap:12px;padding:15px;background:#203b40;border-bottom:3px solid var(--role-color)}
+.clinician-portrait{display:block;width:64px;height:64px;flex-shrink:0;background:#f7f1e1;border:2px solid #779688;border-radius:3px;image-rendering:pixelated}
+.clinician-portrait svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.clinician-copy{min-width:0;flex:1}
+.clinician-copy h3{font-size:19px;line-height:1.3;margin:0 0 5px;color:#f4f1e3;letter-spacing:-.02em}
+.clinician-copy p{font-size:13px;line-height:1.5;margin:0;color:#b8cec4}
+.clinician-status{display:inline-block;margin-top:7px;font:700 11px/1.4 ui-monospace,monospace;color:#d4ead6}
+.clinician-work{padding:14px 15px;border-bottom:1px solid #3a565a;background:#192f38}
+.clinician-current{min-width:0;padding:12px;background:#213d42;border:1px solid #48665f;border-left:3px solid var(--role-color);border-radius:3px}
+.clinician-current>strong,.clinician-current>b{display:block;font-size:15px;line-height:1.5;color:#edf3e9}
+.clinician-current p{font-size:13px;line-height:1.5;color:#b8cfc4;margin:5px 0}
+.clinician-current .task-progress{margin:10px 0 5px}
+.clinician-current .task-remaining{display:block;margin-top:6px;font:12px/1.5 ui-monospace,monospace;color:#b6cec2}
+.clinician-work .challenge{margin:10px 0 0}
+.clinician-work .com-actions{padding:10px 0 0}
+.clinician-queue,.clinician-history{margin-top:12px;font-size:12px;line-height:1.5;color:#b4c9c0}
+.clinician-queue h4,.clinician-history h4{font:700 10px/1.5 ui-monospace,monospace;letter-spacing:.08em;color:#a3beb4;margin:0 0 7px;text-transform:uppercase}
+.clinician-queue .queue-line{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid #36504f;padding:8px 0}
+.clinician-queue .queue-line>span{min-width:0;flex:1}
+.clinician-queue button{min-width:44px;min-height:40px;border:1px solid #56716a;border-radius:3px;color:#d8e6dd;background:#29453f;padding:6px 10px}
+.clinician-history>div{padding:4px 0;color:#b7d2bf}
+.clinician-panel>.clinician-history{padding:15px;margin-top:0;border-top:1px solid #3a565a;background:#192f38}
+.clinician-queue .queue-items{margin-top:8px}
+.clinician-queue .queue-items>div{padding:6px 0;border-top:1px solid #36504f}
+.clinician-queue .queue-items button{min-height:40px;padding:8px 10px;font-size:10px}
+.clinician-catalog{padding:15px}
+.clinician-catalog h3{font-size:15px;color:#e9f0e6;margin:0 0 10px}
+.clinician-catalog>p{font-size:12px;line-height:1.5;color:#a8beb5;margin:0 0 10px}
+.clinician-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 12px}
+.clinician-tabs button{flex:1;min-height:42px;border:1px solid #47635e;background:#203c40;color:#b9cec5;border-radius:3px;padding:8px;font-size:12px;font-weight:700}
+.clinician-tabs button.active,.clinician-tabs button.is-active,.clinician-tabs button[aria-selected="true"],.clinician-tabs button[aria-pressed="true"]{border-color:var(--role-color);background:#3e6258;color:#fff8e8;box-shadow:inset 0 -2px 0 var(--role-color)}
+.clinician-search{display:flex;align-items:center;gap:8px;margin:0 0 12px;font:700 10px/1.4 ui-monospace,monospace;color:#abc4b9;letter-spacing:.05em}
+.clinician-search input{width:100%;min-width:0;flex:1;min-height:44px;background:#0e252d;border:1px solid #4b6b62;border-radius:3px;padding:10px 11px;color:#eef2e4;outline-offset:2px;letter-spacing:0}
+.clinician-search input::placeholder{color:#839f97}
+.clinician-task-list{display:grid;gap:7px}
+.clinician-task{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:68px;text-align:left;background:#203a42;border:1px solid #3d5b5b;border-left:3px solid var(--role-color);border-radius:3px;padding:11px 12px;color:#e6eee8}
+.clinician-task:hover:not(:disabled){border-color:var(--role-color);background:#2a4c4c}
+.clinician-task:disabled{opacity:.62;cursor:default}
+.clinician-task[hidden],.clinician-panel [hidden]{display:none!important}
+.clinician-task-copy{min-width:0;flex:1}
+.clinician-task-copy strong,.clinician-task-copy b{display:block;font-size:14px;line-height:1.4;font-weight:750}
+.clinician-task-meta{display:block;font-size:11px;line-height:1.5;color:#a4bfb5;margin-top:4px}
+.clinician-task-state{flex-shrink:0;max-width:110px;text-align:right;font:700 10px/1.4 ui-monospace,monospace;color:#c5dbbd;letter-spacing:.02em}
+.clinician-empty{padding:20px 10px;text-align:center;border:1px dashed #4d6961;color:#b6c9bf;font-size:13px}
+@media(max-width:1000px){.game-clinician-strip{padding:5px 12px;gap:6px}.game-clinician-button{padding:3px 8px;gap:6px;min-height:47px}}
+@media(max-width:700px){.game-clinician-strip{padding:5px 7px;gap:5px}.game-clinician-button{padding:4px 6px;gap:4px;border-left-width:3px;min-height:48px}.clinician-strip-name{font-size:12px}.clinician-strip-state{font-size:10px}.clinician-header{padding:12px}.clinician-work,.clinician-catalog{padding:12px}}
+@media(max-width:430px){.game-clinician-button{gap:4px;padding:5px 4px}.game-clinician-button .game-sprite-icon{width:32px;height:32px}.clinician-strip-name{font-size:11px}.clinician-strip-state{font-size:9px}.clinician-portrait{width:64px;height:64px}.clinician-task{gap:8px;padding:10px}.clinician-task-state{max-width:76px;font-size:9px}}
+@media(max-height:600px) and (min-width:701px){.game-clinician-strip{padding-top:3px;padding-bottom:3px}.game-clinician-button{min-height:42px}}
+@media(min-width:701px) and (max-width:1250px){.game-drawer-clinician .game-drawer-header{min-height:60px;padding:9px 13px}.clinician-header{padding:10px 12px;gap:10px}.clinician-portrait{width:32px;height:32px}.clinician-copy h3{display:none}.clinician-status{margin-top:0}.clinician-copy p{font-size:12px}.clinician-catalog{padding:12px}.clinician-tabs{margin-bottom:9px}.clinician-search{margin-bottom:9px}}

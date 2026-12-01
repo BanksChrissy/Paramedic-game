@@ -41,7 +41,8 @@ function runtime() {
     globalThis.api = {
       // World integration begins after dispatch; dispatch.test.cjs covers that gate.
       startCase: beginScenario, mainCase, queueCommand, advance, drawMonitor, powerMonitor, vitalDisplay,
-      resolveChoice, cancelQueuedTask, abortTask, debrief, finish, state: () => g, cases: CASES,
+      resolveChoice, cancelQueuedTask, abortTask, teamActiveTasks, clinicianState,
+      debrief, finish, state: () => g, cases: CASES,
     };
   `, context, { filename: 'app.js' });
   return { ...sandbox.api, game: sandbox.PulseGame, sandbox, completions };
@@ -89,12 +90,15 @@ test('world stations open clinical tools without administering care or automatic
     ['patient', 'clinical', 'exam'],
     ['equipment', 'clinical', 'care'],
     ['monitor', 'monitor'],
-    ['team', 'relay'],
+    ['assessment', 'clinician'],
+    ['airway', 'clinician'],
+    ['treatment', 'clinician'],
     ['handoff', 'clinical', 'chart'],
   ];
   for (const [station, panel, tab] of stations) {
     a.game.interact(station);
     assert.equal(a.game.inspect().panel, panel, `${station}: wrong panel`);
+    if (['assessment', 'airway', 'treatment'].includes(station)) assert.equal(a.game.inspect().clinician, station);
     if (tab) assert.equal(a.state().tab, tab, `${station}: wrong clinical section`);
     assert.equal(clinicalSnapshot(a.state()), before, `${station}: navigation silently changed clinical state`);
     assert.equal(a.completions.length, 0, `${station}: progress recorded before explicit completion`);
@@ -143,7 +147,7 @@ test('queued bedside work completes while the player has closed every drawer', (
   assert.equal(a.completions.length, 0);
 });
 
-test('a team safety confirmation stays visible from the world and can be answered through the team panel', () => {
+test('a team safety confirmation stays visible from the world and opens its clinician’s panel', () => {
   const a = runtime();
   a.startCase('c1');
   a.queueCommand('assess', 'lungs');
@@ -151,9 +155,9 @@ test('a team safety confirmation stays visible from the world and can be answere
   a.game.close();
   const html = a.mainCase();
   assert.match(html, /(?:reply required|needs confirmation|safety confirmation)/i, 'World must expose the outstanding confirmation');
-  a.game.open('relay');
+  a.game.openClinician('airway');
   const replyHTML = a.mainCase();
-  assert.ok(replyHTML.includes('resolveChoice('), 'Relay drawer must render actionable clarification choices');
+  assert.ok(replyHTML.includes('resolveChoice('), 'The selected clinician must render actionable clarification choices');
   const correct = a.state().activeTask.prompt.choices.findIndex(choice => choice[1] === true);
   a.resolveChoice(correct);
   assert.equal(a.state().activeTask.status, 'working');
@@ -169,21 +173,19 @@ test('three clinical roles own and report their assigned tasks through completio
   a.queueCommand('assess', 'breathing');
   a.queueCommand('test', 'glucose');
   a.queueCommand('treat', 'acetaminophen');
-  const assigned = [a.state().activeTask, ...a.state().queue];
+  const assigned = Array.from(a.teamActiveTasks());
   assert.deepEqual(assigned.map(task => task.assignee), ['airway', 'assessment', 'treatment']);
   a.game.open('relay');
   const panel = a.mainCase();
   for (const label of ['Assessment clinician', 'Airway clinician', 'Treatment clinician']) assert.ok(panel.includes(label));
   assert.ok(panel.includes('data-role="airway"'));
   a.game.close();
-  for (let n = 0; n < 3; n++) {
-    const task = a.state().activeTask;
-    assert.equal(task.status, 'working');
-    a.advance(task.finishAt - a.state().time + .01);
-  }
-  assert.equal(a.state().activeTask, null);
+  assert.ok(assigned.every(task => task.status === 'working'));
+  assert.equal(a.state().queue.length, 0, 'Independent clinicians should all start their own task');
+  a.advance(Math.max(...assigned.map(task => task.finishAt)) - a.state().time + .01);
+  assert.equal(a.teamActiveTasks().length, 0);
   assert.deepEqual(Array.from(a.state().team.members, member => member.completed), [1, 1, 1]);
-  assert.deepEqual(Array.from(a.state().completedTasks, task => task.assignee), ['airway', 'assessment', 'treatment']);
+  assert.deepEqual(Array.from(a.state().completedTasks, task => task.assignee).sort(), ['airway', 'assessment', 'treatment'].sort());
   assert.ok(a.state().comms.some(item => item.speaker === 'AIRWAY'));
   assert.ok(a.state().comms.some(item => item.speaker === 'ASSESSMENT'));
   assert.ok(a.state().comms.some(item => item.speaker === 'TREATMENT'));
@@ -216,13 +218,16 @@ test('canceling a role-owned queued task does not perform it or credit its clini
   a.startCase('c18');
   a.queueCommand('assess', 'breathing');
   a.queueCommand('treat', 'acetaminophen');
-  a.cancelQueuedTask(a.state().queue[0].uid);
-  const task = a.state().activeTask;
-  a.advance(task.finishAt - a.state().time + .01);
+  a.queueCommand('treat', 'splint');
+  const queued = a.clinicianState('treatment').queue[0];
+  assert.equal(queued.id, 'splint');
+  a.cancelQueuedTask(queued.uid);
+  a.advance(Math.max(...Array.from(a.teamActiveTasks(), task => task.finishAt)) - a.state().time + .01);
   assert.equal(a.state().queue.length, 0);
-  assert.equal(a.state().activeTask, null);
-  assert.equal(a.state().performed.includes('acetaminophen'), false);
-  assert.equal(a.state().team.members.find(member => member.id === 'treatment').completed, 0);
+  assert.equal(a.teamActiveTasks().length, 0);
+  assert.equal(a.state().performed.includes('splint'), false);
+  assert.equal(a.state().performed.includes('acetaminophen'), true);
+  assert.equal(a.state().team.members.find(member => member.id === 'treatment').completed, 1);
 });
 
 test('active care and debrief present a clinical team without the former helper or injury narrative', () => {
